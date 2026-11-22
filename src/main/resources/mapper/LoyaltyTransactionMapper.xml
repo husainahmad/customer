@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.LoyaltyTransactionMapper">
+
+    <resultMap id="transactionMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.LoyaltyTransactionEntity">
+        <id property="id" column="id"/>
+        <result property="accountId" column="account_id"/>
+        <result property="type" column="type"/>
+        <result property="points" column="points"/>
+        <result property="orderId" column="order_id"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO loyalty_transactions (account_id, type, points, order_id)
+        VALUES (#{accountId}, #{type}, #{points}, #{orderId})
+    </insert>
+
+    <select id="findByAccountIdOrderByCreatedAtDesc" resultMap="transactionMap">
+        SELECT id, account_id, type, points, order_id, created_at
+        FROM loyalty_transactions
+        WHERE account_id = #{accountId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="countByOrderIdAndType" resultType="int">
+        SELECT COUNT(*) FROM loyalty_transactions
+        WHERE order_id = #{orderId} AND type = #{type}
+    </select>
+</mapper>

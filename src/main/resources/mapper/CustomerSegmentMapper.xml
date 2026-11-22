@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.CustomerSegmentMapper">
+
+    <resultMap id="segmentMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.CustomerSegmentEntity">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="segmentCode" column="segment_code"/>
+        <result property="score" column="score"/>
+    </resultMap>
+
+    <select id="findByCustomerId" resultMap="segmentMap">
+        SELECT id, customer_id, segment_code, score
+        FROM customer_segments
+        WHERE customer_id = #{customerId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO customer_segments (customer_id, segment_code, score)
+        VALUES (#{customerId}, #{segmentCode}, #{score})
+    </insert>
+
+    <update id="update">
+        UPDATE customer_segments
+        SET segment_code = #{segmentCode}, score = #{score}, assigned_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+</mapper>

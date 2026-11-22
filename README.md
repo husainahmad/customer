@@ -1,10 +1,10 @@
 # Harmoni POS Customer Service
 
 Customer-facing bounded context for the Harmoni POS platform. It owns customer
-identity, ordering sessions and chat history, and hosts the **AI ordering
-assistant** (Spring AI) that can browse the menu, manage a cart and place an
-order. It also proxies menu browsing and checkout so the frontend only ever
-talks to this service.
+identity, ordering sessions, chat history, loyalty, campaigns, analytics and
+insights. The **AI ordering assistant** lives in the separate `ai-service`
+(8086); this service proxies menu browsing and exposes the data that assistant
+needs.
 
 The service is reached through the **gateway**, which validates the JWT and
 forwards the caller identity. It calls the **Menu Service** (`8082`) for
@@ -16,7 +16,6 @@ catalogue data and the **Order Service** (`8083`) to create and pay orders.
 | --- | --- |
 | Language | Java 21 |
 | Framework | Spring Boot 3.4.8 (Web MVC, Validation) |
-| AI | Spring AI 1.0.3 (OpenAI-compatible ChatClient, tool calling, vector store) |
 | Persistence | MyBatis 3.0.4 + MySQL (`db-harmoni-customer`) |
 | HTTP client | Spring WebFlux `WebClient` / `RestClient` |
 | API docs | springdoc-openapi 2.8.8 (Swagger UI) |
@@ -182,6 +181,47 @@ Endpoint paths and base URLs are configuration (`MenuServiceProperties`,
 | `PUT` | `/api/v1/customers/{id}` | Update a customer |
 | `DELETE` | `/api/v1/customers/{id}` | Soft delete (204) |
 
+### Customer transactions (internal)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/internal/v1/customer-transactions` | Record an order-created event from the order service outbox; idempotent by `orderId` (200 with `created` flag) |
+
+### Customer growth
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/growth/loyalty/{customerId}` | Loyalty account (balance, lifetime points, tier) |
+| `GET` | `/api/v1/growth/loyalty/{customerId}/history` | Point transactions |
+| `POST` | `/api/v1/growth/loyalty/{customerId}/redeem` | Redeem points (`{"points": n}`) |
+| `GET` | `/api/v1/growth/customers/{customerId}/metrics` | Spend/visit aggregates and segment |
+| `POST` | `/api/v1/growth/customers/identities` | Link a phone/device identity to a customer |
+| `GET` | `/api/v1/growth/customers/identities/{provider}/{externalId}` | Resolve a customer by identity |
+
+### Campaigns and vouchers
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/api/v1/campaigns` | Create a campaign with rules (rules: `MIN_SPEND`, `SEGMENT`, `CATEGORY`) |
+| `POST` | `/api/v1/campaigns/{id}/activate` | Activate a campaign |
+| `POST` | `/api/v1/campaigns/{id}/vouchers` | Issue a voucher to a customer (WhatsApp delivery when enabled) |
+| `POST` | `/api/v1/campaigns/vouchers/{code}/redeem` | Redeem a voucher for an order (idempotent by `orderId`) |
+| `GET` | `/api/v1/campaigns/vouchers?customerId=` | List a customer's vouchers |
+
+WhatsApp delivery is disabled by default (`harmoni.whatsapp.enabled=false`); set the
+`WHATSAPP_*` environment variables and enable it to use the Meta Cloud API adapter.
+
+### Analytics and insights
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/analytics/sales?from=&to=` | Order count, revenue and average order value over an optional range |
+| `GET` | `/api/v1/analytics/customers/{customerId}/insights` | SALES / CUSTOMER / RETENTION insights |
+| `POST` | `/api/v1/analytics/customers/{customerId}/insights/refresh` | Regenerate insights from current metrics |
+
+Insights are generated automatically on each transaction, alongside loyalty points,
+visits, metric roll-up and segment assignment.
+
 ### Sessions and messages
 
 | Method | Path | Description |
@@ -192,23 +232,12 @@ Endpoint paths and base URLs are configuration (`MenuServiceProperties`,
 | `POST` | `/api/v1/customer-sessions/{sessionId}/messages` | Add a message (rejected when the session is closed) |
 | `GET` | `/api/v1/customer-sessions/{sessionId}/messages?page=0&size=50` | Message history, ascending, paginated |
 
-### AI chat
+### AI chat and cart (moved to ai-service)
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `POST` | `/api/v1/customer-sessions/{sessionId}/chat` | Send a message, get the assistant reply (both persisted) |
-| `POST` | `/api/v1/customer-sessions/{sessionId}/messages/ai` | Alias of `/chat` |
-| `POST` | `/api/v1/customer-sessions/{sessionId}/chat/stream` | SSE stream of the assistant reply |
-| `POST` | `/api/v1/customer-sessions/{sessionId}/messages/ai/stream` | Alias of `/chat/stream` |
-
-### Cart
-
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/api/v1/customer-sessions/{sessionId}/cart` | Current cart with items and total |
-| `POST` | `/api/v1/customer-sessions/{sessionId}/cart/items` | Add a product (increases quantity when the line matches) |
-| `DELETE` | `/api/v1/customer-sessions/{sessionId}/cart/items/{productId}` | Remove a product |
-| `GET` | `/api/v1/customer-sessions/{sessionId}/cart/menu` | Static fallback menu (offline) |
+The AI ordering assistant (chat, SSE stream, cart) now lives in the separate
+`ai-service` on port 8086. This service keeps sessions, messages and proxy
+endpoints; the gateway routes `/api/v1/customer-sessions/*/chat` and
+`.../cart/**` to the AI service.
 
 ### Menu browsing (proxied)
 

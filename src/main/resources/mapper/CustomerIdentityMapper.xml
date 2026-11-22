@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.CustomerIdentityMapper">
+
+    <resultMap id="identityMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.CustomerIdentityEntity">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="provider" column="provider"/>
+        <result property="externalId" column="external_id"/>
+    </resultMap>
+
+    <select id="findByProviderAndExternalId" resultMap="identityMap">
+        SELECT id, customer_id, provider, external_id
+        FROM customer_identities
+        WHERE provider = #{provider} AND external_id = #{externalId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO customer_identities (customer_id, provider, external_id)
+        VALUES (#{customerId}, #{provider}, #{externalId})
+    </insert>
+</mapper>

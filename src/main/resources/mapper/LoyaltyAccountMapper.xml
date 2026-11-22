@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.LoyaltyAccountMapper">
+
+    <resultMap id="accountMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.LoyaltyAccountEntity">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="pointsBalance" column="points_balance"/>
+        <result property="lifetimePoints" column="lifetime_points"/>
+        <result property="tier" column="tier"/>
+    </resultMap>
+
+    <select id="findByCustomerId" resultMap="accountMap">
+        SELECT id, customer_id, points_balance, lifetime_points, tier
+        FROM loyalty_accounts
+        WHERE customer_id = #{customerId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO loyalty_accounts (customer_id, points_balance, lifetime_points, tier)
+        VALUES (#{customerId}, #{pointsBalance}, #{lifetimePoints}, #{tier})
+    </insert>
+
+    <update id="update">
+        UPDATE loyalty_accounts
+        SET points_balance = #{pointsBalance},
+            lifetime_points = #{lifetimePoints},
+            tier = #{tier},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+</mapper>

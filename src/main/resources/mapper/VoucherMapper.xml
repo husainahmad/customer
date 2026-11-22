@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.VoucherMapper">
+
+    <resultMap id="voucherMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.VoucherEntity">
+        <id property="id" column="id"/>
+        <result property="code" column="code"/>
+        <result property="campaignId" column="campaign_id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="status" column="status"/>
+        <result property="expiresAt" column="expires_at"/>
+        <result property="redeemedAt" column="redeemed_at"/>
+    </resultMap>
+
+    <select id="findByCode" resultMap="voucherMap">
+        SELECT id, code, campaign_id, customer_id, status, expires_at, redeemed_at
+        FROM vouchers WHERE code = #{code}
+    </select>
+
+    <select id="findByCustomerId" resultMap="voucherMap">
+        SELECT id, code, campaign_id, customer_id, status, expires_at, redeemed_at
+        FROM vouchers WHERE customer_id = #{customerId}
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO vouchers (code, campaign_id, customer_id, status, expires_at)
+        VALUES (#{code}, #{campaignId}, #{customerId}, #{status}, #{expiresAt})
+    </insert>
+
+    <update id="update">
+        UPDATE vouchers
+        SET status = #{status}, redeemed_at = #{redeemedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="countRedemptionByOrderId" resultType="int">
+        SELECT COUNT(*) FROM voucher_redemptions WHERE order_id = #{orderId}
+    </select>
+
+    <insert id="insertRedemption">
+        INSERT INTO voucher_redemptions (voucher_id, order_id)
+        VALUES (#{voucherId}, #{orderId})
+    </insert>
+</mapper>

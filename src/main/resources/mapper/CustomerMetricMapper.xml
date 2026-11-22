@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.CustomerMetricMapper">
+
+    <resultMap id="metricMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.CustomerMetricEntity">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="totalSpend" column="total_spend"/>
+        <result property="visitCount" column="visit_count"/>
+        <result property="avgOrderValue" column="avg_order_value"/>
+        <result property="lastVisitAt" column="last_visit_at"/>
+        <result property="favoriteCategoryId" column="favorite_category_id"/>
+        <result property="churnScore" column="churn_score"/>
+    </resultMap>
+
+    <select id="findByCustomerId" resultMap="metricMap">
+        SELECT id, customer_id, total_spend, visit_count, avg_order_value, last_visit_at,
+               favorite_category_id, churn_score
+        FROM customer_metrics
+        WHERE customer_id = #{customerId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO customer_metrics (customer_id, total_spend, visit_count, avg_order_value,
+                                      last_visit_at, favorite_category_id, churn_score)
+        VALUES (#{customerId}, #{totalSpend}, #{visitCount}, #{avgOrderValue},
+                #{lastVisitAt}, #{favoriteCategoryId}, #{churnScore})
+    </insert>
+
+    <update id="update">
+        UPDATE customer_metrics
+        SET total_spend = #{totalSpend},
+            visit_count = #{visitCount},
+            avg_order_value = #{avgOrderValue},
+            last_visit_at = #{lastVisitAt},
+            favorite_category_id = #{favoriteCategoryId},
+            churn_score = #{churnScore},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+    </update>
+</mapper>

@@ -1,24 +1,31 @@
 package com.harmoni.pos.customer.ai;
 
 import com.harmoni.pos.customer.config.MenuServiceProperties;
-import com.harmoni.pos.customer.config.OrderServiceProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
+
 /**
- * Defines the RestClient beans for the Menu (8082) and Order (8083) services.
+ * RestClient wiring for the menu-browsing proxy used by the customer-facing controllers.
  */
 @Configuration
 public class ServiceClientsConfig {
 
     @Bean
-    public RestClient menuRestClient(RestClient.Builder builder, MenuServiceProperties props) {
-        return builder.baseUrl(props.getBaseUrl()).build();
+    public RestClient.Builder restClientBuilder() {
+        java.net.http.HttpClient jdkHttpClient = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(30))
+                .build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(jdkHttpClient);
+        factory.setReadTimeout(Duration.ofSeconds(180));
+        return RestClient.builder().requestFactory(factory);
     }
 
     @Bean
-    public RestClient orderRestClient(RestClient.Builder builder, OrderServiceProperties props) {
+    public RestClient menuRestClient(RestClient.Builder builder, MenuServiceProperties props) {
         return builder.baseUrl(props.getBaseUrl()).build();
     }
 }

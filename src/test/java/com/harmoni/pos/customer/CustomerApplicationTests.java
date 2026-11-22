@@ -24,10 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.flyway.enabled=false",
         "spring.sql.init.mode=always",
         "spring.sql.init.schema-locations=classpath:sql/schema-test.sql",
-        "spring.ai.openai.api-key=test-key",
-        "spring.ai.openai.base-url=http://localhost:11434/v1",
-        "harmoni.services.menu.base-url=http://127.0.0.1:8082",
-        "harmoni.services.order.base-url=http://127.0.0.1:8083"
+        "harmoni.services.menu.base-url=http://127.0.0.1:8082"
 })
 class CustomerApplicationTests {
 

@@ -1,5 +1,6 @@
 package com.harmoni.pos.customer.domain.model;
 
+import com.harmoni.pos.customer.domain.exception.InvalidCustomerMessageException;
 import lombok.Getter;
 
 /**
@@ -15,6 +16,10 @@ public enum CustomerMessageRole {
         if (raw == null || raw.isBlank()) {
             return null;
         }
-        return valueOf(raw.trim().toUpperCase());
+        try {
+            return valueOf(raw.trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidCustomerMessageException("Unknown message role: " + raw);
+        }
     }
 }

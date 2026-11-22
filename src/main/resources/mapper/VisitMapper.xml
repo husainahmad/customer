@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.VisitMapper">
+
+    <resultMap id="visitMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.VisitEntity">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="storeId" column="store_id"/>
+        <result property="visitToken" column="visit_token"/>
+        <result property="startedAt" column="started_at"/>
+        <result property="endedAt" column="ended_at"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO visits (customer_id, store_id, visit_token, started_at)
+        VALUES (#{customerId}, #{storeId}, #{visitToken}, #{startedAt})
+    </insert>
+
+    <select id="countByVisitToken" resultType="int">
+        SELECT COUNT(*) FROM visits WHERE visit_token = #{visitToken}
+    </select>
+</mapper>

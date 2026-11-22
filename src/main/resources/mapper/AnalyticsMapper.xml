@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.AnalyticsMapper">
+
+    <resultMap id="aggregateMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.SalesAggregateEntity">
+        <result property="orderCount" column="order_count"/>
+        <result property="totalRevenue" column="total_revenue"/>
+        <result property="avgOrderValue" column="avg_order_value"/>
+    </resultMap>
+
+    <select id="salesSummary" resultMap="aggregateMap">
+        SELECT COUNT(*) AS order_count,
+               COALESCE(SUM(total_amount), 0) AS total_revenue,
+               COALESCE(AVG(total_amount), 0) AS avg_order_value
+        FROM customer_transactions
+        WHERE (#{from} IS NULL OR paid_at &gt;= #{from})
+          AND (#{to} IS NULL OR paid_at &lt;= #{to})
+    </select>
+</mapper>

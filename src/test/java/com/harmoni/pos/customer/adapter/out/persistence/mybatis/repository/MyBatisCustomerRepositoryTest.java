@@ -113,6 +113,20 @@ class MyBatisCustomerRepositoryTest {
     }
 
     @Test
+    void search_withBrandFilter_includesLegacyNullBrandCustomers() {
+        Customer legacy = customerRepository.save(Customer.create("Brandless", "08150000001", null, null));
+        Customer brandOne = customerRepository.save(Customer.create("Brand One", "08150000002", null, 1));
+        Customer brandTwo = customerRepository.save(Customer.create("Brand Two", "08150000003", null, 2));
+
+        List<Customer> result = customerRepository.search("0815000000", 1, 0, 20);
+
+        assertThat(result).extracting(Customer::getId)
+                .contains(legacy.getId(), brandOne.getId())
+                .doesNotContain(brandTwo.getId());
+        assertThat(customerRepository.count("0815000000", 1)).isEqualTo(2);
+    }
+
+    @Test
     void search_nullKeyword_returnsEverything() {
         long total = customerRepository.count(null, null);
         assertThat(total).isGreaterThanOrEqualTo(0);

@@ -1,12 +1,20 @@
 package com.harmoni.pos.customer.adapter.in.web.advice;
 
 import com.harmoni.pos.customer.domain.exception.CustomerNotFoundException;
+import com.harmoni.pos.customer.domain.exception.CampaignNotFoundException;
+import com.harmoni.pos.customer.domain.exception.CustomerIdentityNotFoundException;
+import com.harmoni.pos.customer.domain.exception.CustomerMetricNotFoundException;
 import com.harmoni.pos.customer.domain.exception.CustomerSessionNotFoundException;
 import com.harmoni.pos.customer.domain.exception.DuplicateCustomerException;
 import com.harmoni.pos.customer.domain.exception.InvalidCustomerMessageException;
 import com.harmoni.pos.customer.domain.exception.InvalidCustomerSessionException;
+import com.harmoni.pos.customer.domain.exception.InvalidLoyaltyRedemptionException;
+import com.harmoni.pos.customer.domain.exception.InvalidVoucherRedemptionException;
+import com.harmoni.pos.customer.domain.exception.LoyaltyAccountNotFoundException;
+import com.harmoni.pos.customer.domain.exception.VoucherNotFoundException;
 import com.harmoni.pos.customer.domain.exception.MenuServiceUnavailableException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -39,6 +47,41 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "DUPLICATE_CUSTOMER", e.getMessage());
     }
 
+    @ExceptionHandler(CampaignNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleCampaignNotFound(CampaignNotFoundException e) {
+        return build(HttpStatus.NOT_FOUND, "CAMPAIGN_NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler(VoucherNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleVoucherNotFound(VoucherNotFoundException e) {
+        return build(HttpStatus.NOT_FOUND, "VOUCHER_NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidVoucherRedemptionException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidVoucherRedemption(InvalidVoucherRedemptionException e) {
+        return build(HttpStatus.BAD_REQUEST, "INVALID_VOUCHER_REDEMPTION", e.getMessage());
+    }
+
+    @ExceptionHandler(LoyaltyAccountNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleLoyaltyAccountNotFound(LoyaltyAccountNotFoundException e) {
+        return build(HttpStatus.NOT_FOUND, "LOYALTY_ACCOUNT_NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler(CustomerIdentityNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleIdentityNotFound(CustomerIdentityNotFoundException e) {
+        return build(HttpStatus.NOT_FOUND, "CUSTOMER_IDENTITY_NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler(CustomerMetricNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleMetricNotFound(CustomerMetricNotFoundException e) {
+        return build(HttpStatus.NOT_FOUND, "CUSTOMER_METRIC_NOT_FOUND", e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidLoyaltyRedemptionException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidRedemption(InvalidLoyaltyRedemptionException e) {
+        return build(HttpStatus.BAD_REQUEST, "INVALID_LOYALTY_REDEMPTION", e.getMessage());
+    }
+
     @ExceptionHandler(InvalidCustomerSessionException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidSession(InvalidCustomerSessionException e) {
         return build(HttpStatus.BAD_REQUEST, "INVALID_CUSTOMER_SESSION", e.getMessage());
@@ -58,6 +101,11 @@ public class GlobalExceptionHandler {
                 Instant.now(), HttpStatus.BAD_REQUEST.value(), "VALIDATION_ERROR",
                 "Request validation failed", fieldErrors);
         return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<ApiErrorResponse> handleDuplicateKey(DuplicateKeyException e) {
+        return build(HttpStatus.CONFLICT, "DUPLICATE_EVENT", e.getMessage());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

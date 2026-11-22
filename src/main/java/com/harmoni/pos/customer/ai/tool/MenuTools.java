@@ -12,8 +12,6 @@ import com.harmoni.pos.customer.config.MenuServiceProperties;
 import com.harmoni.pos.customer.domain.exception.MenuServiceUnavailableException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.tool.annotation.Tool;
-import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -56,35 +54,8 @@ public class MenuTools {
 
     // --- product search ---
 
-    @Tool(description = """
-            ALWAYS call this tool when the customer mentions a specific product or asks about a product's price/availability.
-
-            NEVER guess or invent productId, skuId, categoryId, or price.
-            NEVER claim a product is unavailable before calling this tool.
-            ALWAYS use the identifiers returned by the Menu Service.
-
-            The response contains structured JSON with:
-            - productId: authoritative database ID for the product
-            - skuId: authoritative database ID for the SKU (use for addToOrder)
-            - name: product name
-            - description: product description (if available)
-            - price: price in IDR from the Menu Service
-            - skus: list of available SKUs/variants with their own skuId and price
-            - has_customizations: true when the product has options the customer must choose
-            - customizations: the groups and options, when the Menu Service returned them
-
-            If has_customizations is true but customizations is missing, call
-            getProductCustomizations before adding the product to the cart.
-
-            Good calls:
-            - "harga caramel macchiato" -> searchProductsByName("caramel macchiato")
-            - "ada kopi tubruk?" -> searchProductsByName("kopi tubruk")
-            - "cari americano" -> searchProductsByName("americano")
-
-            Do NOT use this to show the full menu — use getCategoriesByBrand instead.
-            """)
     public String searchProductsByName(
-            @ToolParam(description = "Product name as the customer typed it, e.g. 'caramel macchiato'") String productName) {
+             String productName) {
         if (productName == null || productName.isBlank()) {
             return toJson(ProductSearchToolResponse.notFound("productName is required"));
         }
@@ -180,31 +151,8 @@ public class MenuTools {
 
     // --- product customizations ---
 
-    @Tool(description = """
-            Check whether a product has customization options, and list them.
-
-            ALWAYS call this tool before adding a product to the cart when the customer
-            wants to order it. Calling it first is how the assistant knows whether it
-            must ask the customer to choose anything.
-
-            The response contains structured JSON with:
-            - productId: the product that was checked
-            - has_customizations: true when the product has groups to choose from
-            - customizations: one entry per group, with:
-                - customizationId: authoritative group id
-                - name: group name, e.g. "Size" or "Milk"
-                - selectionType: SINGLE (pick one) or MULTIPLE (pick several)
-                - required / min_selection / max_selection: how many options are needed
-                - allow_quantity: true when an option may be chosen more than once
-                - options: each with optionId, name and price (extra charge in IDR)
-
-            When has_customizations is true, DO NOT add the product yet: ask the customer
-            to choose, using only the optionId values returned here. Then call addToOrder
-            with customization_option_ids.
-            When it is false, the product can be added directly.
-            """)
     public String getProductCustomizations(
-            @ToolParam(description = "Product id from the Menu Service — call searchProductsByName first") Long productId) {
+             Long productId) {
         if (productId == null) {
             return toJson(ProductCustomizationsToolResponse.error(null, "productId is required"));
         }
@@ -282,19 +230,8 @@ public class MenuTools {
 
     // --- categories ---
 
-    @Tool(description = """
-            ALWAYS call this tool when the customer asks to search for a category by name.
-
-            NEVER guess or invent categoryId.
-            ALWAYS use the categoryId returned by the Menu Service.
-
-            The response contains structured JSON with:
-            - categoryId: authoritative database ID for the category
-            - name: category name
-            - description: category description (if available)
-            """)
     public String searchCategoriesByName(
-            @ToolParam(description = "Category name as the customer typed it, e.g. 'Coffee'") String categoryName) {
+             String categoryName) {
         if (categoryName == null || categoryName.isBlank()) {
             return toJson(CategorySearchToolResponse.notFound("categoryName is required"));
         }
@@ -329,19 +266,6 @@ public class MenuTools {
         }
     }
 
-    @Tool(description = """
-            ALWAYS call this tool when the customer wants to see the menu, categories, or asks "what's on the menu?".
-
-            NEVER guess or invent categoryId.
-            ALWAYS use the categoryId returned by the Menu Service.
-
-            The response contains structured JSON with:
-            - categoryId: authoritative database ID for the category
-            - name: category name
-            - description: category description (if available)
-
-            This is the primary tool for showing the menu. Do not use searchProductsByName for this.
-            """)
     public String getCategoriesByBrand() {
         return getCategoriesByBrand(ToolConstants.DEFAULT_BRAND_ID);
     }
@@ -361,25 +285,8 @@ public class MenuTools {
         }
     }
 
-    @Tool(description = """
-            ALWAYS call this tool when the customer wants to see products in a specific category.
-
-            You MUST have a valid categoryId from getCategoriesByBrand or searchCategoriesByName first.
-            NEVER guess or invent categoryId.
-
-            The response contains structured JSON with:
-            - productId: authoritative database ID for each product
-            - skuId: authoritative database ID for the SKU (use for addToOrder)
-            - name: product name
-            - description: product description (if available)
-            - price: price in IDR from the Menu Service
-            - skus: list of available SKUs/variants with their own skuId and price
-            - has_customizations: true when the product has options the customer must choose
-
-            Before adding any product to the cart, call getProductCustomizations for it.
-            """)
     public String getProductsByCategory(
-            @ToolParam(description = "Category id from the Menu Service, e.g. 13 for Coffee") Integer categoryId) {
+             Integer categoryId) {
         if (categoryId == null) {
             return toJson(ProductSearchToolResponse.notFound("categoryId is required, call searchCategoriesByName or getCategoriesByBrand first"));
         }
