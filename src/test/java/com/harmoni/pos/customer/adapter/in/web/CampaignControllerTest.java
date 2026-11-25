@@ -2,6 +2,11 @@ package com.harmoni.pos.customer.adapter.in.web;
 
 import com.harmoni.pos.customer.application.port.in.ActivateCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.CreateCampaignUseCase;
+import com.harmoni.pos.customer.application.port.in.CreateRetentionCampaignUseCase;
+import com.harmoni.pos.customer.application.port.in.GetCampaignPerformanceUseCase;
+import com.harmoni.pos.customer.application.port.in.ListCampaignsUseCase;
+import com.harmoni.pos.customer.application.port.in.IssueVouchersBulkUseCase;
+import com.harmoni.pos.customer.application.port.in.PreviewCampaignAudienceUseCase;
 import com.harmoni.pos.customer.application.port.in.GetVouchersUseCase;
 import com.harmoni.pos.customer.application.port.in.IssueVoucherUseCase;
 import com.harmoni.pos.customer.application.port.in.RedeemVoucherUseCase;
@@ -49,6 +54,21 @@ class CampaignControllerTest {
 
     @MockitoBean
     private GetVouchersUseCase getVouchersUseCase;
+
+    @MockitoBean
+    private CreateRetentionCampaignUseCase createRetentionCampaignUseCase;
+
+    @MockitoBean
+    private PreviewCampaignAudienceUseCase previewCampaignAudienceUseCase;
+
+    @MockitoBean
+    private IssueVouchersBulkUseCase issueVouchersBulkUseCase;
+
+    @MockitoBean
+    private GetCampaignPerformanceUseCase getCampaignPerformanceUseCase;
+
+    @MockitoBean
+    private ListCampaignsUseCase listCampaignsUseCase;
 
     private static Campaign campaign(CampaignStatus status) {
         return new Campaign(1L, "WELCOME", "Welcome offer", CampaignType.VOUCHER, status, null, null);

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.RetentionMapper">
+
+    <resultMap id="overviewMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.RetentionOverviewRow">
+        <result property="totalCustomers" column="total_customers"/>
+        <result property="repeatCustomers" column="repeat_customers"/>
+        <result property="avgVisits" column="avg_visits"/>
+        <result property="atRiskCustomers" column="at_risk_customers"/>
+        <result property="lapsedCustomers" column="lapsed_customers"/>
+        <result property="revenueAtRisk" column="revenue_at_risk"/>
+    </resultMap>
+
+    <resultMap id="activityMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.RetentionActivityRow">
+        <result property="activeCustomers" column="active_customers"/>
+        <result property="newCustomers" column="new_customers"/>
+        <result property="returningCustomers" column="returning_customers"/>
+        <result property="priorCustomers" column="prior_customers"/>
+    </resultMap>
+
+    <resultMap id="segmentMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.RetentionSegmentRow">
+        <result property="segmentCode" column="segment_code"/>
+        <result property="customerCount" column="customer_count"/>
+        <result property="revenueAtRisk" column="revenue_at_risk"/>
+    </resultMap>
+
+    <resultMap id="cohortMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.RetentionCohortRow">
+        <result property="cohortMonth" column="cohort_month"/>
+        <result property="customers" column="customers"/>
+        <result property="retained" column="retained"/>
+    </resultMap>
+
+    <resultMap id="customerMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.RetentionCustomerRow">
+        <result property="customerId" column="customer_id"/>
+        <result property="brandId" column="brand_id"/>
+        <result property="segment" column="segment"/>
+        <result property="lastVisitAt" column="last_visit_at"/>
+        <result property="visitCount" column="visit_count"/>
+        <result property="totalSpend" column="total_spend"/>
+        <result property="avgOrderValue" column="avg_order_value"/>
+        <result property="churnScore" column="churn_score"/>
+        <result property="daysSinceLastVisit" column="days_since_last_visit"/>
+    </resultMap>
+
+    <select id="overview" resultMap="overviewMap">
+        SELECT COUNT(*) AS total_customers,
+               COALESCE(SUM(CASE WHEN m.visit_count &gt;= 2 THEN 1 ELSE 0 END), 0) AS repeat_customers,
+               COALESCE(AVG(m.visit_count), 0) AS avg_visits,
+               COALESCE(SUM(CASE WHEN m.last_visit_at IS NOT NULL
+                                      AND TIMESTAMPDIFF(DAY, m.last_visit_at, CURRENT_TIMESTAMP) &gt;= #{atRiskDays}
+                                      AND TIMESTAMPDIFF(DAY, m.last_visit_at, CURRENT_TIMESTAMP) &lt; #{lapsedDays}
+                                 THEN 1 ELSE 0 END), 0) AS at_risk_customers,
+               COALESCE(SUM(CASE WHEN m.last_visit_at IS NOT NULL
+                                      AND TIMESTAMPDIFF(DAY, m.last_visit_at, CURRENT_TIMESTAMP) &gt;= #{lapsedDays}
+                                 THEN 1 ELSE 0 END), 0) AS lapsed_customers,
+               COALESCE(SUM(CASE WHEN m.last_visit_at IS NOT NULL
+                                      AND TIMESTAMPDIFF(DAY, m.last_visit_at, CURRENT_TIMESTAMP) &gt;= #{atRiskDays}
+                                 THEN m.total_spend ELSE 0 END), 0) AS revenue_at_risk
+        FROM customer_metrics m
+        JOIN customers c ON c.id = m.customer_id AND c.deleted_at IS NULL
+        WHERE c.brand_id = #{brandId}
+        <if test="storeId != null">
+            AND EXISTS (SELECT 1 FROM visits v WHERE v.customer_id = m.customer_id AND v.store_id = #{storeId})
+        </if>
+    </select>
+
+    <select id="activity" resultMap="activityMap">
+        SELECT COUNT(DISTINCT CASE WHEN v.started_at BETWEEN #{from} AND #{to}
+                                   THEN v.customer_id END) AS active_customers,
+               COUNT(DISTINCT CASE WHEN v.started_at BETWEEN #{from} AND #{to}
+                                        AND NOT EXISTS (SELECT 1 FROM visits p
+                                                        WHERE p.customer_id = v.customer_id
+                                                          AND p.started_at &lt; #{from})
+                                   THEN v.customer_id END) AS new_customers,
+               COUNT(DISTINCT CASE WHEN v.started_at BETWEEN #{from} AND #{to}
+                                        AND EXISTS (SELECT 1 FROM visits p
+                                                    WHERE p.customer_id = v.customer_id
+                                                      AND p.started_at &lt; #{from})
+                                   THEN v.customer_id END) AS returning_customers,
+               COUNT(DISTINCT CASE WHEN v.started_at &lt; #{from} THEN v.customer_id END) AS prior_customers
+        FROM visits v
+        JOIN customers c ON c.id = v.customer_id AND c.deleted_at IS NULL
+        WHERE c.brand_id = #{brandId}
+        <if test="storeId != null">
+            AND v.store_id = #{storeId}
+        </if>
+    </select>
+
+    <select id="segmentDistribution" resultMap="segmentMap">
+        SELECT s.segment_code AS segment_code,
+               COUNT(DISTINCT s.customer_id) AS customer_count,
+               COALESCE(SUM(m.total_spend), 0) AS revenue_at_risk
+        FROM customer_segments s
+        JOIN customers c ON c.id = s.customer_id AND c.deleted_at IS NULL
+        LEFT JOIN customer_metrics m ON m.customer_id = s.customer_id
+        WHERE c.brand_id = #{brandId}
+          AND s.deleted_at IS NULL
+          AND s.segment_code IN ('ONE_TIME', 'FREQUENT', 'AT_RISK', 'LAPSED')
+        <if test="storeId != null">
+            AND EXISTS (SELECT 1 FROM visits v WHERE v.customer_id = s.customer_id AND v.store_id = #{storeId})
+        </if>
+        GROUP BY s.segment_code
+        ORDER BY s.segment_code
+    </select>
+
+    <select id="cohorts" resultMap="cohortMap">
+        SELECT CONCAT(YEAR(f.first_visit), '-', LPAD(CAST(MONTH(f.first_visit) AS CHAR), 2, '0')) AS cohort_month,
+               COUNT(*) AS customers,
+               COALESCE(SUM(CASE WHEN EXISTS (
+                        SELECT 1 FROM visits r
+                        WHERE r.customer_id = f.customer_id
+                          AND r.started_at &gt; f.first_visit
+                          AND r.started_at &lt;= TIMESTAMPADD(DAY, 30, f.first_visit))
+                    THEN 1 ELSE 0 END), 0) AS retained
+        FROM (SELECT customer_id, MIN(started_at) AS first_visit
+              FROM visits
+              GROUP BY customer_id) f
+        JOIN customers c ON c.id = f.customer_id AND c.deleted_at IS NULL
+        WHERE c.brand_id = #{brandId}
+          AND f.first_visit BETWEEN #{from} AND #{to}
+        GROUP BY CONCAT(YEAR(f.first_visit), '-', LPAD(CAST(MONTH(f.first_visit) AS CHAR), 2, '0'))
+        ORDER BY cohort_month
+    </select>
+
+    <sql id="customerFilters">
+        WHERE c.deleted_at IS NULL
+          AND c.brand_id = #{brandId}
+        <if test="storeId != null">
+            AND EXISTS (SELECT 1 FROM visits v WHERE v.customer_id = c.id AND v.store_id = #{storeId})
+        </if>
+        <if test="segment != null">
+            AND EXISTS (SELECT 1 FROM customer_segments s
+                        WHERE s.customer_id = c.id
+                          AND s.segment_code = #{segment}
+                          AND s.deleted_at IS NULL)
+        </if>
+        <if test="inactiveDays != null">
+            AND (m.last_visit_at IS NULL
+                 OR TIMESTAMPDIFF(DAY, m.last_visit_at, CURRENT_TIMESTAMP) &gt;= #{inactiveDays})
+        </if>
+        <if test="minSpend != null">
+            AND m.total_spend &gt;= #{minSpend}
+        </if>
+        <if test="optInOnly">
+            AND c.whatsapp_opt_in = TRUE
+        </if>
+    </sql>
+
+    <select id="retentionCustomers" resultMap="customerMap">
+        SELECT c.id AS customer_id,
+               c.brand_id AS brand_id,
+               COALESCE((SELECT s.segment_code FROM customer_segments s
+                         WHERE s.customer_id = c.id
+                           AND s.deleted_at IS NULL
+                           AND s.segment_code IN ('ONE_TIME', 'FREQUENT', 'AT_RISK', 'LAPSED')
+                         ORDER BY s.id DESC LIMIT 1), 'REGULAR') AS segment,
+               m.last_visit_at AS last_visit_at,
+               m.visit_count AS visit_count,
+               m.total_spend AS total_spend,
+               m.avg_order_value AS avg_order_value,
+               m.churn_score AS churn_score,
+               COALESCE(TIMESTAMPDIFF(DAY, m.last_visit_at, CURRENT_TIMESTAMP), 0) AS days_since_last_visit
+        FROM customers c
+        JOIN customer_metrics m ON m.customer_id = c.id
+        <include refid="customerFilters"/>
+        ORDER BY days_since_last_visit DESC, c.id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countRetentionCustomers" resultType="long">
+        SELECT COUNT(*)
+        FROM customers c
+        JOIN customer_metrics m ON m.customer_id = c.id
+        <include refid="customerFilters"/>
+    </select>
+
+    <select id="redemptionRate" resultType="java.math.BigDecimal">
+        SELECT CASE WHEN COUNT(v.id) = 0 THEN 0
+                    ELSE CAST(COUNT(vr.id) AS DECIMAL(10, 4)) / COUNT(v.id) END
+        FROM vouchers v
+        JOIN campaigns c ON c.id = v.campaign_id
+        LEFT JOIN voucher_redemptions vr ON vr.voucher_id = v.id
+        WHERE c.brand_id = #{brandId}
+          AND v.created_at &gt;= #{since}
+    </select>
+</mapper>

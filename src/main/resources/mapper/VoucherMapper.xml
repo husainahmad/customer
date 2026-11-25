@@ -35,6 +35,43 @@
         WHERE id = #{id}
     </update>
 
+    <select id="countByCampaignAndStatus" resultType="long">
+        SELECT COUNT(*) FROM vouchers
+        WHERE campaign_id = #{campaignId}
+          AND status = #{status}
+    </select>
+
+    <select id="countByCampaign" resultType="long">
+        SELECT COUNT(*) FROM vouchers WHERE campaign_id = #{campaignId}
+    </select>
+
+    <select id="countRedeemedCustomers" resultType="long">
+        SELECT COUNT(DISTINCT customer_id) FROM vouchers
+        WHERE campaign_id = #{campaignId}
+          AND status = 'REDEEMED'
+    </select>
+
+    <select id="revenueByCampaign" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(ct.total_amount), 0)
+        FROM vouchers v
+        JOIN voucher_redemptions vr ON vr.voucher_id = v.id
+        JOIN customer_transactions ct ON ct.order_id = vr.order_id
+        WHERE v.campaign_id = #{campaignId}
+    </select>
+
+    <select id="countRecentByCustomer" resultType="long">
+        SELECT COUNT(*) FROM vouchers
+        WHERE customer_id = #{customerId}
+          AND created_at &gt;= #{since}
+    </select>
+
+    <select id="findCustomerIdsByCampaign" resultType="long">
+        SELECT DISTINCT customer_id FROM vouchers
+        WHERE campaign_id = #{campaignId}
+          AND customer_id IS NOT NULL
+        LIMIT #{limit}
+    </select>
+
     <select id="countRedemptionByOrderId" resultType="int">
         SELECT COUNT(*) FROM voucher_redemptions WHERE order_id = #{orderId}
     </select>

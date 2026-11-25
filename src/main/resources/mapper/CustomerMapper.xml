@@ -4,7 +4,7 @@
 <mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.CustomerMapper">
 
     <sql id="baseColumns">
-        id, brand_id, name, phone, email, deleted_at, created_at, updated_at
+        id, brand_id, name, phone, email, whatsapp_opt_in, deleted_at, created_at, updated_at
     </sql>
 
     <resultMap id="customerMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.CustomerEntity">
@@ -13,6 +13,7 @@
         <result property="name" column="name"/>
         <result property="phone" column="phone"/>
         <result property="email" column="email"/>
+        <result property="whatsappOptIn" column="whatsapp_opt_in"/>
         <result property="deletedAt" column="deleted_at"/>
         <result property="createdAt" column="created_at"/>
         <result property="updatedAt" column="updated_at"/>
@@ -78,6 +79,14 @@
             name = #{name},
             phone = #{phone},
             email = #{email},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="updateWhatsappOptIn">
+        UPDATE customers
+        SET whatsapp_opt_in = #{optIn},
             updated_at = CURRENT_TIMESTAMP
         WHERE id = #{id}
           AND deleted_at IS NULL

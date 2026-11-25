@@ -12,7 +12,6 @@ import com.harmoni.pos.customer.domain.exception.InvalidLoyaltyRedemptionExcepti
 import com.harmoni.pos.customer.domain.exception.InvalidVoucherRedemptionException;
 import com.harmoni.pos.customer.domain.exception.LoyaltyAccountNotFoundException;
 import com.harmoni.pos.customer.domain.exception.VoucherNotFoundException;
-import com.harmoni.pos.customer.domain.exception.MenuServiceUnavailableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -111,12 +110,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException e) {
         return build(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", e.getMessage());
-    }
-
-    @ExceptionHandler(MenuServiceUnavailableException.class)
-    public ResponseEntity<ApiErrorResponse> handleMenuServiceUnavailable(MenuServiceUnavailableException e) {
-        log.warn("Menu service unavailable: {}", e.getMessage());
-        return build(HttpStatus.SERVICE_UNAVAILABLE, "MENU_SERVICE_UNAVAILABLE", e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

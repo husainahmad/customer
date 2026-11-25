@@ -4,6 +4,7 @@ import com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.CustomerM
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 @Mapper
@@ -14,4 +15,7 @@ public interface CustomerMetricMapper {
     int insert(CustomerMetricEntity entity);
 
     int update(CustomerMetricEntity entity);
+
+    List<CustomerMetricEntity> findAllWithBrand(@Param("limit") int limit,
+                                                @Param("offset") int offset);
 }

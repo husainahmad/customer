@@ -7,6 +7,7 @@ import com.harmoni.pos.customer.domain.model.CustomerMetric;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -32,6 +33,14 @@ public class MyBatisCustomerMetricRepository implements CustomerMetricRepository
                 .map(this::toDomain)
                 .orElseThrow(() -> new IllegalStateException(
                         "Customer metric not found after save: customer " + metric.getCustomerId()));
+    }
+
+    @Override
+    public List<CustomerMetric> findAll(int offset, int limit) {
+        return mapper.findAllWithBrand(Math.max(1, Math.min(limit, 1000)), Math.max(0, offset))
+                .stream()
+                .map(this::toDomain)
+                .toList();
     }
 
     private static CustomerMetricEntity toEntity(CustomerMetric metric) {

@@ -8,6 +8,8 @@ import com.harmoni.pos.customer.domain.model.VoucherStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,6 +50,37 @@ public class MyBatisVoucherRepository implements VoucherRepository {
     @Override
     public void recordRedemption(long voucherId, int orderId) {
         mapper.insertRedemption(voucherId, orderId);
+    }
+
+    @Override
+    public long countByCampaignAndStatus(long campaignId, String status) {
+        return mapper.countByCampaignAndStatus(campaignId, status);
+    }
+
+    @Override
+    public long countByCampaign(long campaignId) {
+        return mapper.countByCampaign(campaignId);
+    }
+
+    @Override
+    public long countRedeemedCustomers(long campaignId) {
+        return mapper.countRedeemedCustomers(campaignId);
+    }
+
+    @Override
+    public BigDecimal revenueByCampaign(long campaignId) {
+        BigDecimal revenue = mapper.revenueByCampaign(campaignId);
+        return revenue == null ? BigDecimal.ZERO : revenue;
+    }
+
+    @Override
+    public long countRecentByCustomer(long customerId, Instant since) {
+        return mapper.countRecentByCustomer(customerId, since);
+    }
+
+    @Override
+    public List<Long> findCustomerIdsByCampaign(long campaignId, int limit) {
+        return mapper.findCustomerIdsByCampaign(campaignId, limit);
     }
 
     private static VoucherEntity toEntity(Voucher voucher) {

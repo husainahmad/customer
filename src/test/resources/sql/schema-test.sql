@@ -9,6 +9,7 @@ CREATE TABLE customers (
     name VARCHAR(100) NOT NULL,
     phone VARCHAR(30),
     email VARCHAR(150),
+    whatsapp_opt_in BOOLEAN NOT NULL DEFAULT FALSE,
     deleted_at TIMESTAMP NULL,
     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
@@ -107,6 +108,7 @@ CREATE TABLE customer_segments (
     segment_code VARCHAR(40) NOT NULL,
     score DECIMAL(10,4) NULL,
     assigned_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMP NULL,
     CONSTRAINT uk_cs_customer_segment UNIQUE (customer_id, segment_code)
 );
 
@@ -116,6 +118,9 @@ CREATE TABLE campaigns (
     name VARCHAR(150) NOT NULL,
     type VARCHAR(40) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    brand_id INT NOT NULL DEFAULT 1,
+    discount_type VARCHAR(20) NULL,
+    discount_value DECIMAL(12,2) NULL,
     start_at TIMESTAMP NULL,
     end_at TIMESTAMP NULL,
     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
@@ -148,6 +153,21 @@ CREATE TABLE voucher_redemptions (
     order_id INT NOT NULL,
     created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uk_vr_order_id UNIQUE (order_id)
+);
+
+CREATE TABLE campaign_audiences (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    campaign_id BIGINT NOT NULL,
+    brand_id INT NOT NULL,
+    filter_json TEXT NULL,
+    audience_size INT NOT NULL DEFAULT 0,
+    expected_redemptions INT NOT NULL DEFAULT 0,
+    discount_exposure DECIMAL(14,2) NOT NULL DEFAULT 0,
+    status VARCHAR(20) NOT NULL DEFAULT 'PREVIEW',
+    created_by VARCHAR(100) NULL,
+    approved_by VARCHAR(100) NULL,
+    approved_at TIMESTAMP NULL,
+    created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE insights (

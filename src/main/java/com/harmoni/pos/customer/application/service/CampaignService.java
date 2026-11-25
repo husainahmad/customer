@@ -3,9 +3,12 @@ package com.harmoni.pos.customer.application.service;
 import com.harmoni.pos.customer.application.port.in.ActivateCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.CreateCampaignCommand;
 import com.harmoni.pos.customer.application.port.in.CreateCampaignUseCase;
+import com.harmoni.pos.customer.application.port.in.CreateRetentionCampaignCommand;
+import com.harmoni.pos.customer.application.port.in.CreateRetentionCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.EvaluateCampaignsUseCase;
 import com.harmoni.pos.customer.application.port.in.GetCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.GetVouchersUseCase;
+import com.harmoni.pos.customer.application.port.in.ListCampaignsUseCase;
 import com.harmoni.pos.customer.application.port.in.IssueVoucherUseCase;
 import com.harmoni.pos.customer.application.port.in.RedeemVoucherUseCase;
 import com.harmoni.pos.customer.application.port.out.CampaignRepository;
@@ -36,8 +39,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class CampaignService implements CreateCampaignUseCase, ActivateCampaignUseCase,
-        EvaluateCampaignsUseCase, IssueVoucherUseCase, RedeemVoucherUseCase, GetVouchersUseCase {
+public class CampaignService implements CreateCampaignUseCase, CreateRetentionCampaignUseCase,
+        ActivateCampaignUseCase, EvaluateCampaignsUseCase, IssueVoucherUseCase,
+        RedeemVoucherUseCase, GetVouchersUseCase, ListCampaignsUseCase {
 
     private final CampaignRepository campaigns;
     private final CampaignRuleRepository rules;
@@ -54,6 +58,26 @@ public class CampaignService implements CreateCampaignUseCase, ActivateCampaignU
                     CampaignRule.of(campaign.getId(), rule.getRuleType(), rule.getRuleValue())));
         }
         return campaign;
+    }
+
+    @Override
+    public Campaign create(CreateRetentionCampaignCommand command) {
+        if (command.brandId() == null || command.brandId() < 1) {
+            throw new IllegalArgumentException("brandId is required and must be positive");
+        }
+        Campaign campaign = campaigns.save(Campaign.create(command.code(), command.name(),
+                command.type(), command.brandId(), command.discountType(),
+                command.discountValue(), command.startAt(), command.endAt()));
+        return campaign;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<Campaign> listByBrand(Integer brandId, int limit) {
+        if (brandId == null || brandId < 1) {
+            throw new IllegalArgumentException("brandId is required and must be positive");
+        }
+        return campaigns.findByBrand(brandId, limit);
     }
 
     @Override

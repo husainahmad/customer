@@ -22,4 +22,5 @@ public class CustomerMetricEntity {
     private Instant lastVisitAt;
     private Integer favoriteCategoryId;
     private BigDecimal churnScore;
+    private Integer brandId;
 }

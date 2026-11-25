@@ -24,6 +24,8 @@ public interface CustomerRepository {
 
     long count(String search, Integer brandId);
 
+    boolean updateWhatsappOptIn(long id, boolean optIn);
+
     Customer update(Customer customer);
 
     boolean deleteById(long id);

@@ -9,6 +9,7 @@ import com.harmoni.pos.customer.application.port.in.SearchCustomersQuery;
 import com.harmoni.pos.customer.application.port.in.SearchCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.UpdateCustomerCommand;
 import com.harmoni.pos.customer.application.port.in.UpdateCustomerUseCase;
+import com.harmoni.pos.customer.application.port.in.UpdateWhatsappConsentUseCase;
 import com.harmoni.pos.customer.application.port.out.CustomerRepository;
 import com.harmoni.pos.customer.domain.exception.CustomerNotFoundException;
 import com.harmoni.pos.customer.domain.exception.DuplicateCustomerException;
@@ -33,7 +34,8 @@ public class CustomerService implements
         GetCustomerUseCase,
         SearchCustomerUseCase,
         UpdateCustomerUseCase,
-        DeleteCustomerUseCase {
+        DeleteCustomerUseCase,
+        UpdateWhatsappConsentUseCase {
 
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int MAX_PAGE_SIZE = 100;
@@ -72,6 +74,14 @@ public class CustomerService implements
         assertPhoneAvailable(command.phone(), existing);
         existing.updateProfile(command.name(), command.phone(), command.email());
         return customerRepository.update(existing);
+    }
+
+    @Override
+    @Transactional
+    public Customer updateConsent(long id, boolean optIn) {
+        findExisting(id);
+        customerRepository.updateWhatsappOptIn(id, optIn);
+        return findExisting(id);
     }
 
     @Override

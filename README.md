@@ -1,14 +1,14 @@
 # Harmoni POS Customer Service
 
 Customer-facing bounded context for the Harmoni POS platform. It owns customer
-identity, ordering sessions, chat history, loyalty, campaigns, analytics and
-insights. The **AI ordering assistant** lives in the separate `ai-service`
-(8086); this service proxies menu browsing and exposes the data that assistant
-needs.
+identity, sessions/messages, loyalty, campaigns, retention analytics and
+insights. Cart/checkout and the dashboard page assistant are served by
+`ai-service` (8086) through the gateway; this service owns sessions and messages
+only.
 
 The service is reached through the **gateway**, which validates the JWT and
-forwards the caller identity. It calls the **Menu Service** (`8082`) for
-catalogue data and the **Order Service** (`8083`) to create and pay orders.
+forwards the caller identity. Its store is `db-harmoni-customer`. The only
+outbound HTTP client is the WhatsApp delivery adapter.
 
 ## Tech stack
 
@@ -17,7 +17,7 @@ catalogue data and the **Order Service** (`8083`) to create and pay orders.
 | Language | Java 21 |
 | Framework | Spring Boot 3.4.8 (Web MVC, Validation) |
 | Persistence | MyBatis 3.0.4 + MySQL (`db-harmoni-customer`) |
-| HTTP client | Spring WebFlux `WebClient` / `RestClient` |
+| HTTP client | Spring WebFlux `WebClient` (WhatsApp only) |
 | API docs | springdoc-openapi 2.8.8 (Swagger UI) |
 | Build | Maven (`./mvnw` or `mvn`), GraalVM native plugin |
 
@@ -34,20 +34,16 @@ com.harmoni.pos.customer
 │   └── exception        # CustomerNotFoundException, DuplicateCustomerException, ...
 ├── application
 │   ├── port.in          # Use-case interfaces + command/query records
-│   ├── port.out         # Repository interfaces (Customer, Session, Message)
-│   └── service          # CustomerService, CustomerSessionService, CustomerAiChatService
+│   ├── port.out         # Repository interfaces
+│   └── service          # CustomerService, CustomerSessionService, growth services
 ├── adapter
 │   ├── in.web           # REST controllers, DTOs, GlobalExceptionHandler
+│   ├── out.messaging    # WhatsApp delivery adapter
 │   └── out.persistence.mybatis
 │       ├── *Mapper      # MyBatis mapper interfaces
 │       ├── entity       # Persistence entities
 │       └── repository   # Port implementations (entity ↔ domain mapping)
-├── ai
-│   ├── tool             # MenuTools, CartTools, OrderTools (LLM tools)
-│   └── rag              # RagConfig, MenuRagIngestionService
-├── cart                 # CustomerCartService (in-memory, per session)
-├── config               # AiConfig, AiProperties, MenuServiceProperties,
-│                        # OrderServiceProperties, RetryProperties
+├── config               # RetentionProperties, SchedulingConfig, WhatsAppProperties
 └── CustomerApplication
 ```
 
@@ -55,20 +51,12 @@ com.harmoni.pos.customer
 
 - **Domain** — pure Java models with behaviour: `CustomerSession.close()` and
   `isOpen()`, `CustomerMessage.create()` validation, `Customer.updateProfile()`.
-  Enums: `CustomerSessionStatus` (`OPEN`/`CLOSED`), `CustomerSessionSource`
-  (`TABLE_QR`, `WEB_CHAT`, `WHATSAPP`, `MOBILE_APP`, `AI_CHAT`),
-  `CustomerMessageRole` (`USER`/`ASSISTANT`).
-- **Application** — use cases (`CreateCustomerUseCase`, `SearchCustomerUseCase`,
-  `CreateCustomerSessionUseCase`, `AddCustomerMessageUseCase`,
-  `ChatWithAiUseCase`, ...), output ports (`CustomerRepository`,
-  `CustomerSessionRepository`, `CustomerMessageRepository`) and the services
-  that implement them. Services are `@Transactional` and only know the domain
-  and the ports.
+- **Application** — use cases, output ports and `@Transactional` services.
 - **Adapters in** — REST controllers, request/response DTOs with Bean
   Validation, and `GlobalExceptionHandler` mapping domain exceptions to stable
   error codes.
-- **Adapters out** — MyBatis mappers + XML, persistence entities, and repository
-  adapters that implement the output ports and map entity ↔ domain.
+- **Adapters out** — MyBatis mappers + XML, persistence entities and repository
+  adapters; WhatsApp delivery via Meta Cloud API.
 
 ## Domain model
 
@@ -78,8 +66,8 @@ com.harmoni.pos.customer
 | `customer_sessions` | A session per conversation: `customer_id` (nullable for anonymous), unique `session_token`, `source`, `status` |
 | `customer_messages` | Chat history: `session_id`, `role` (`USER`/`ASSISTANT`), `message` |
 
-The schema lives in `db-harmoni-customer`. The test schema is in
-`src/test/resources/sql/schema-test.sql`.
+Retention, loyalty, campaign and insight tables live in the same schema. The
+test schema is in `src/test/resources/sql/schema-test.sql`.
 
 ### Key rules
 
@@ -89,85 +77,11 @@ The schema lives in `db-harmoni-customer`. The test schema is in
 - **Soft delete** — `DELETE /customers/{id}` sets `deleted_at`; reads and updates
   filter `deleted_at IS NULL`. History (sessions/messages) is preserved.
 - **Sessions** start `OPEN` and can be closed exactly once. A closed session
-  rejects new messages and cart changes.
+  rejects new messages.
 - **Session tokens** are 32 random bytes Base64URL-encoded (43 chars), generated
   by the backend, with collision retries.
 - **Pagination** is clamped: customers default 20 / max 100; messages default
   50 / max 100; page is zero-based.
-
-## AI ordering assistant
-
-`CustomerAiChatService` implements `ChatWithAiUseCase`:
-
-1. Validate the session (must exist and be `OPEN`).
-2. Persist the `USER` message.
-3. Call the configured AI provider through the Spring AI `ChatClient`, with
-   optional RAG context and rate-limit retry.
-4. Persist and return the `ASSISTANT` reply.
-
-`AiConfig` wires the `ChatClient` with:
-
-- the system prompt from `harmoni.ai.system-prompt`,
-- an in-memory `MessageWindowChatMemory` (last 20 messages per session),
-- the three tool groups: `MenuTools`, `CartTools`, `OrderTools`.
-
-### Tools
-
-| Tool group | What it does |
-| --- | --- |
-| `MenuTools` | Search products/categories, read product customizations, fetch prices from the Menu Service |
-| `CartTools` | Add/remove/view cart items, resolve customization option ids |
-| `OrderTools` | `confirmOrder` — POST the cart to the Order Service, then PUT the payment method and clear the cart |
-
-The tools are the **source of truth** for identifiers and prices. The system
-prompt instructs the model never to invent product/SKU/category/option ids or
-prices, and to ask the customer to choose customizations before adding an item.
-
-`CustomerAiChatService` also intercepts models that emit raw tool JSON as text
-instead of using Spring AI tool binding, executes the intended tool, and persists
-the cleaned reply so JSON never leaks to the client.
-
-### RAG (optional)
-
-`RagConfig` provides a `SimpleVectorStore` backed by the configured embedding
-model. `MenuRagIngestionService` ingests categories and products from the Menu
-Service on startup when `harmoni.ai.rag.enabled=true`. RAG is a convenience
-layer; the tools remain authoritative.
-
-### Providers
-
-The default provider is a local **Ollama** (`qwen2.5:3b`) via the
-OpenAI-compatible API. Profiles switch providers without code changes:
-
-| Profile | Provider | Model |
-| --- | --- | --- |
-| *(default)* | local Ollama | `qwen2.5:3b` |
-| `ollama-cloud` | Ollama Cloud | `gpt-oss:20b` |
-| `gemini` | Google Gemini (OpenAI-compatible) | `gemini-flash-latest` |
-| `groq` | Groq | `openai/gpt-oss-20b` |
-
-## Cart
-
-`CustomerCartService` keeps an **in-memory** cart per session
-(`ConcurrentHashMap`). It is intentionally not persisted yet.
-
-- A line is keyed on `(productId, skuId, chosen customizations)`, so different
-  variants and different customization answers stay separate lines.
-- Prices come from the Menu Service; the line total is
-  `(SKU price + option surcharge) × quantity`.
-- Adding a negative quantity that zeroes a line removes it.
-- The cart is cleared after a successful checkout.
-- A static fallback menu exists for offline tests only.
-
-## External services
-
-| Service | Used for |
-| --- | --- |
-| Menu Service (`harmoni.services.menu`) | Product/category search, product detail, customizations, price-aware product listing |
-| Order Service (`harmoni.services.order`) | Create order (`POST /api/v1/order`) and record payment (`PUT /api/v1/order`) |
-
-Endpoint paths and base URLs are configuration (`MenuServiceProperties`,
-`OrderServiceProperties`), not hardcoded in Java.
 
 ## API reference
 
@@ -202,7 +116,7 @@ Endpoint paths and base URLs are configuration (`MenuServiceProperties`,
 
 | Method | Path | Description |
 | --- | --- | --- |
-| `POST` | `/api/v1/campaigns` | Create a campaign with rules (rules: `MIN_SPEND`, `SEGMENT`, `CATEGORY`) |
+| `POST` | `/api/v1/campaigns` | Create a campaign with rules (`MIN_SPEND`, `SEGMENT`, `CATEGORY`) |
 | `POST` | `/api/v1/campaigns/{id}/activate` | Activate a campaign |
 | `POST` | `/api/v1/campaigns/{id}/vouchers` | Issue a voucher to a customer (WhatsApp delivery when enabled) |
 | `POST` | `/api/v1/campaigns/vouchers/{code}/redeem` | Redeem a voucher for an order (idempotent by `orderId`) |
@@ -232,27 +146,17 @@ visits, metric roll-up and segment assignment.
 | `POST` | `/api/v1/customer-sessions/{sessionId}/messages` | Add a message (rejected when the session is closed) |
 | `GET` | `/api/v1/customer-sessions/{sessionId}/messages?page=0&size=50` | Message history, ascending, paginated |
 
-### AI chat and cart (moved to ai-service)
+### Cart and checkout
 
-The AI ordering assistant (chat, SSE stream, cart) now lives in the separate
-`ai-service` on port 8086. This service keeps sessions, messages and proxy
-endpoints; the gateway routes `/api/v1/customer-sessions/*/chat` and
-`.../cart/**` to the AI service.
-
-### Menu browsing (proxied)
-
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/api/v1/customer-sessions/{sessionId}/categories` | Categories for the default brand |
-| `GET` | `/api/v1/customer-sessions/{sessionId}/categories/search?categoryName=` | Search categories |
-| `GET` | `/api/v1/customer-sessions/{sessionId}/products/category/{categoryId}` | Products in a category with prices |
-| `GET` | `/api/v1/customer-sessions/{sessionId}/products/search?productName=` | Search products |
+Cart operations are handled by `ai-service` through the gateway routes
+`/api/v1/customer-sessions/*/cart/**`. This service no longer exposes menu
+browsing, AI tool or chat endpoints.
 
 Errors use `ApiErrorResponse` (`timestamp`, `status`, `code`, `message`,
 `errors`). Codes: `CUSTOMER_NOT_FOUND` (404), `CUSTOMER_SESSION_NOT_FOUND` (404),
 `DUPLICATE_CUSTOMER` (409), `INVALID_CUSTOMER_SESSION` (400),
 `INVALID_CUSTOMER_MESSAGE` (400), `VALIDATION_ERROR` (400), `INVALID_REQUEST`
-(400), `MENU_SERVICE_UNAVAILABLE` (503), `INTERNAL_ERROR` (500).
+(400), `INTERNAL_ERROR` (500).
 
 ## Configuration
 
@@ -268,34 +172,30 @@ spring:
     url: jdbc:mysql://localhost:3306/db-harmoni-customer
     username: ${harmoni.user.db}
     password: ${harmoni.user.password}
-  ai:
-    openai:
-      base-url: http://localhost:11434/v1   # local Ollama
-      api-key: ollama
-      chat:
-        options:
-          model: qwen2.5:3b
-      embedding:
-        model: nomic-embed-text
+
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
 
 harmoni:
-  ai:
-    enabled: true
-    rag:
-      enabled: true
-    brand-id: 1
-    system-prompt: |
-      You are Harmoni AI, a friendly restaurant ordering assistant.
-  services:
-    menu:
-      base-url: http://127.0.0.1:8082
-      timeout-ms: 3000
-    order:
-      base-url: http://127.0.0.1:8083
-      timeout-ms: 3000
-      store-id: 1
-      store-service-types-id: 1
-      default-username: Kasir1
+  user:
+    db: pos-user
+    password: change-me
+  auth:
+    jwt:
+      secret: ${JWT_SECRET:replace-with-shared-hs256-secret}
+      expired-time-ms: 3600000
+  retention:
+    at-risk-days: ${RETENTION_AT_RISK_DAYS:30}
+    lapsed-days: ${RETENTION_LAPSED_DAYS:60}
+    recompute-cron: ${RETENTION_RECOMPUTE_CRON:0 0 2 * * *}
+    recompute-enabled: ${RETENTION_RECOMPUTE_ENABLED:true}
+  whatsapp:
+    enabled: ${WHATSAPP_ENABLED:false}
+    base-url: ${WHATSAPP_BASE_URL:https://graph.facebook.com/v21.0}
+    phone-number-id: ${WHATSAPP_PHONE_NUMBER_ID:}
+    access-token: ${WHATSAPP_ACCESS_TOKEN:}
 ```
 
 Swagger UI is at `/swagger-ui.html`; the OpenAPI document is at `/api-docs`.
@@ -305,15 +205,9 @@ per environment.
 ## Running locally
 
 ```bash
-# 1. Create db-harmoni-customer with the customers / customer_sessions /
-#    customer_messages tables (see src/test/resources/sql/schema-test.sql)
-# 2. Start the Menu Service (8082) and Order Service (8083)
-# 3. Start the AI provider (default: local Ollama)
-ollama serve
-ollama pull qwen2.5:3b
-ollama pull nomic-embed-text
-
-# 4. Build and run
+# 1. Create db-harmoni-customer with the customer tables
+#    (see src/test/resources/sql/schema-test.sql)
+# 2. Build and run
 ./mvnw -DskipTests package
 java -jar target/customer-0.0.1-SNAPSHOT.jar
 # or
@@ -331,21 +225,13 @@ the gateway on port `8080`.
 
 Tests cover the application services (Mockito), the controllers
 (`@WebMvcTest`), the MyBatis repositories (`@MybatisTest` + H2 in MySQL mode),
-the AI tools, the cart, RAG ingestion, the exception handler and a full-context
-smoke test.
+and a full-context smoke test.
 
 ## Notes
 
-- **The AI never invents POS data.** Menu, cart and order operations go through
-  tools that call the Menu/Order services; the model only decides *when* to call
-  them.
-- **The cart is in-memory.** It is scoped to a session and cleared after
-  checkout; restarting the service drops open carts.
-- **Checkout is two calls.** `OrderTools.confirmOrder` creates the order
-  (`POST /api/v1/order`) and then records the payment (`PUT /api/v1/order`),
-  mapping `tunai`/`cash` → payment 1, `qris` → 2, `kartu`/`debit` → 3.
-- **RAG is optional.** Tools are the source of truth; RAG only adds menu context
-  when enabled and an embedding model is available.
+- **Soft delete preserves history.** Customer rows are never hard-deleted.
+- **Insights regenerate on every order-created event**, together with loyalty
+  points, visit counts, metric roll-ups and segment assignment.
 - **No auth in this service.** Authentication is assumed to be handled by the
   gateway; authorization can be added as a filter/interceptor in
   `adapter.in.web` without touching the domain or application layers.

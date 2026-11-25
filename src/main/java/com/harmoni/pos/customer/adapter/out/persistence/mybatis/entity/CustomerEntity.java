@@ -21,6 +21,7 @@ public class CustomerEntity {
     private String name;
     private String phone;
     private String email;
+    private Boolean whatsappOptIn;
     private Instant deletedAt;
     private Instant createdAt;
     private Instant updatedAt;

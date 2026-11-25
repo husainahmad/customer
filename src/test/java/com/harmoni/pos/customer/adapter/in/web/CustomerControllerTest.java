@@ -9,6 +9,7 @@ import com.harmoni.pos.customer.application.port.in.SearchCustomersQuery;
 import com.harmoni.pos.customer.application.port.in.SearchCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.UpdateCustomerCommand;
 import com.harmoni.pos.customer.application.port.in.UpdateCustomerUseCase;
+import com.harmoni.pos.customer.application.port.in.UpdateWhatsappConsentUseCase;
 import com.harmoni.pos.customer.domain.exception.CustomerNotFoundException;
 import com.harmoni.pos.customer.domain.exception.DuplicateCustomerException;
 import com.harmoni.pos.customer.domain.model.Customer;
@@ -55,6 +56,9 @@ class CustomerControllerTest {
 
     @MockitoBean
     private DeleteCustomerUseCase deleteCustomerUseCase;
+
+    @MockitoBean
+    private UpdateWhatsappConsentUseCase updateWhatsappConsentUseCase;
 
     private static Customer sample() {
         return new Customer(1L, null, "Ahmad", "08123456789", "ahmad@example.com",

@@ -49,6 +49,11 @@ public class MyBatisCustomerRepository implements CustomerRepository {
     }
 
     @Override
+    public boolean updateWhatsappOptIn(long id, boolean optIn) {
+        return customerMapper.updateWhatsappOptIn(id, optIn) == 1;
+    }
+
+    @Override
     public Customer update(Customer customer) {
         customerMapper.update(toEntity(customer));
         return reload(customer.getId());
@@ -82,6 +87,7 @@ public class MyBatisCustomerRepository implements CustomerRepository {
                 entity.getName(),
                 entity.getPhone(),
                 entity.getEmail(),
+                Boolean.TRUE.equals(entity.getWhatsappOptIn()),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt());
     }

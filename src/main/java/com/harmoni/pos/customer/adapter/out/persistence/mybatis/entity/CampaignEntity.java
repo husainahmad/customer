@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 @Data
@@ -18,6 +19,9 @@ public class CampaignEntity {
     private String name;
     private String type;
     private String status;
+    private Integer brandId;
+    private String discountType;
+    private BigDecimal discountValue;
     private Instant startAt;
     private Instant endAt;
 }

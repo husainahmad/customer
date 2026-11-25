@@ -23,8 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "spring.datasource.password=",
         "spring.flyway.enabled=false",
         "spring.sql.init.mode=always",
-        "spring.sql.init.schema-locations=classpath:sql/schema-test.sql",
-        "harmoni.services.menu.base-url=http://127.0.0.1:8082"
+        "spring.sql.init.schema-locations=classpath:sql/schema-test.sql"
 })
 class CustomerApplicationTests {
 

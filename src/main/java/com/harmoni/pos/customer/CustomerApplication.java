@@ -4,7 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * Spring Boot entry point for the Harmoni POS customer bounded context - customer and session management, chat/AI ordering, cart and checkout proxying over HTTP.
+ * Spring Boot entry point for the Harmoni POS customer bounded context - customer and session management, loyalty, campaigns and retention analytics.
  */
 @SpringBootApplication
 public class CustomerApplication {

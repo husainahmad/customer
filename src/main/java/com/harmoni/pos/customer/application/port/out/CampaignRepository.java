@@ -13,4 +13,6 @@ public interface CampaignRepository {
     Optional<Campaign> findById(long id);
 
     List<Campaign> findRunningAt(Instant instant);
+
+    List<Campaign> findByBrand(Integer brandId, int limit);
 }

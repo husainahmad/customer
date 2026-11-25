@@ -7,13 +7,6 @@ harmoni:
       # Must match auth/gateway: harmoni.auth.encryption.salt
       secret: ${JWT_SECRET:replace-with-the-shared-hs256-secret}
       expired-time-ms: 3600000
-  services:
-    menu:
-      base-url: http://127.0.0.1:8082
-      timeout-ms: 3000
-      endpoints:
-        product-search: /api/v1/product/search
-        product-by-id: /api/v1/product/{id}
   whatsapp:
     enabled: ${WHATSAPP_ENABLED:false}
     base-url: ${WHATSAPP_BASE_URL:https://graph.facebook.com/v21.0}

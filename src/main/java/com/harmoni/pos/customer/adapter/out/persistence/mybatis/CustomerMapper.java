@@ -28,5 +28,7 @@ public interface CustomerMapper {
 
     int update(CustomerEntity entity);
 
+    int updateWhatsappOptIn(@Param("id") Long id, @Param("optIn") boolean optIn);
+
     int deleteById(@Param("id") Long id);
 }

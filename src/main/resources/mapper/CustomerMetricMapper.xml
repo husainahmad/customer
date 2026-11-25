@@ -21,6 +21,27 @@
         WHERE customer_id = #{customerId}
     </select>
 
+    <resultMap id="recomputeMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.CustomerMetricEntity">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="totalSpend" column="total_spend"/>
+        <result property="visitCount" column="visit_count"/>
+        <result property="avgOrderValue" column="avg_order_value"/>
+        <result property="lastVisitAt" column="last_visit_at"/>
+        <result property="favoriteCategoryId" column="favorite_category_id"/>
+        <result property="churnScore" column="churn_score"/>
+        <result property="brandId" column="brand_id"/>
+    </resultMap>
+
+    <select id="findAllWithBrand" resultMap="recomputeMap">
+        SELECT m.id, m.customer_id, m.total_spend, m.visit_count, m.avg_order_value,
+               m.last_visit_at, m.favorite_category_id, m.churn_score, c.brand_id
+        FROM customer_metrics m
+        JOIN customers c ON c.id = m.customer_id AND c.deleted_at IS NULL
+        ORDER BY m.id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         INSERT INTO customer_metrics (customer_id, total_spend, visit_count, avg_order_value,
                                       last_visit_at, favorite_category_id, churn_score)

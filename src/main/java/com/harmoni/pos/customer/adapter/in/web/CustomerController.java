@@ -4,6 +4,7 @@ import com.harmoni.pos.customer.adapter.in.web.dto.CreateCustomerRequest;
 import com.harmoni.pos.customer.adapter.in.web.dto.CustomerResponse;
 import com.harmoni.pos.customer.adapter.in.web.dto.PageResponse;
 import com.harmoni.pos.customer.adapter.in.web.dto.UpdateCustomerRequest;
+import com.harmoni.pos.customer.adapter.in.web.dto.WhatsappConsentRequest;
 import com.harmoni.pos.customer.application.port.in.CreateCustomerCommand;
 import com.harmoni.pos.customer.application.port.in.CreateCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.DeleteCustomerUseCase;
@@ -13,6 +14,7 @@ import com.harmoni.pos.customer.application.port.in.SearchCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.SearchCustomersQuery;
 import com.harmoni.pos.customer.application.port.in.UpdateCustomerCommand;
 import com.harmoni.pos.customer.application.port.in.UpdateCustomerUseCase;
+import com.harmoni.pos.customer.application.port.in.UpdateWhatsappConsentUseCase;
 import com.harmoni.pos.customer.domain.model.Customer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -46,6 +48,7 @@ public class CustomerController {
     private final SearchCustomerUseCase searchCustomerUseCase;
     private final UpdateCustomerUseCase updateCustomerUseCase;
     private final DeleteCustomerUseCase deleteCustomerUseCase;
+    private final UpdateWhatsappConsentUseCase updateWhatsappConsentUseCase;
 
     @Operation(summary = "Create a customer", description = "Creates a new customer. Phone must be unique.")
     @PostMapping
@@ -55,6 +58,14 @@ public class CustomerController {
         return ResponseEntity
                 .created(URI.create("/api/v1/customers/" + customer.getId()))
                 .body(CustomerResponse.from(customer));
+    }
+
+    @Operation(summary = "Record WhatsApp marketing consent")
+    @PostMapping("/{id}/whatsapp-consent")
+    public CustomerResponse whatsappConsent(
+            @Parameter(description = "Customer id") @PathVariable long id,
+            @Valid @RequestBody WhatsappConsentRequest request) {
+        return CustomerResponse.from(updateWhatsappConsentUseCase.updateConsent(id, request.optIn()));
     }
 
     @Operation(summary = "Get customer by id")

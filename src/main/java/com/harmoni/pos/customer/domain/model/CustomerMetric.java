@@ -56,6 +56,28 @@ public class CustomerMetric {
         churnScore = calculateChurnScore();
     }
 
+    public long daysSinceLastVisit() {
+        if (lastVisitAt == null) {
+            return Long.MAX_VALUE;
+        }
+        return Math.max(0, ChronoUnit.DAYS.between(lastVisitAt, Instant.now()));
+    }
+
+    /**
+     * Recomputes the churn score from recency only. A customer with no visit is
+     * fully churned (1.0); otherwise the score grows linearly with days idle
+     * until it reaches 1.0 at {@code lapsedDays}.
+     */
+    public void recomputeChurn(int lapsedDays) {
+        if (lastVisitAt == null) {
+            churnScore = BigDecimal.ONE.setScale(4, RoundingMode.HALF_UP);
+            return;
+        }
+        long days = daysSinceLastVisit();
+        double score = Math.min(1.0, (double) days / Math.max(1, lapsedDays));
+        churnScore = BigDecimal.valueOf(score).setScale(4, RoundingMode.HALF_UP);
+    }
+
     public BigDecimal calculateChurnScore() {
         double score = Math.max(0.0, 1.0 - (visitCount / 10.0));
         if (lastVisitAt != null) {

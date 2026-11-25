@@ -14,7 +14,37 @@
         SELECT id, customer_id, segment_code, score
         FROM customer_segments
         WHERE customer_id = #{customerId}
+          AND deleted_at IS NULL
     </select>
+
+    <select id="findSpendByCustomerId" resultMap="segmentMap">
+        SELECT id, customer_id, segment_code, score
+        FROM customer_segments
+        WHERE customer_id = #{customerId}
+          AND deleted_at IS NULL
+          AND segment_code IN ('NEW', 'REGULAR', 'LOYAL', 'VIP')
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <select id="findByCustomerIdAndCode" resultMap="segmentMap">
+        SELECT id, customer_id, segment_code, score
+        FROM customer_segments
+        WHERE customer_id = #{customerId}
+          AND deleted_at IS NULL
+          AND segment_code = #{segmentCode}
+    </select>
+
+    <update id="softDeleteByCustomerAndCodes">
+        UPDATE customer_segments
+        SET deleted_at = CURRENT_TIMESTAMP
+        WHERE customer_id = #{customerId}
+          AND deleted_at IS NULL
+          AND segment_code IN
+        <foreach item="code" collection="codes" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+    </update>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         INSERT INTO customer_segments (customer_id, segment_code, score)

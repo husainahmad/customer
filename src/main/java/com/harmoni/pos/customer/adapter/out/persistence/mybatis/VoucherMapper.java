@@ -4,6 +4,8 @@ import com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.VoucherEn
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,4 +23,19 @@ public interface VoucherMapper {
     int countRedemptionByOrderId(@Param("orderId") int orderId);
 
     int insertRedemption(@Param("voucherId") long voucherId, @Param("orderId") int orderId);
+
+    long countByCampaignAndStatus(@Param("campaignId") long campaignId,
+                                  @Param("status") String status);
+
+    long countByCampaign(@Param("campaignId") long campaignId);
+
+    long countRedeemedCustomers(@Param("campaignId") long campaignId);
+
+    BigDecimal revenueByCampaign(@Param("campaignId") long campaignId);
+
+    long countRecentByCustomer(@Param("customerId") long customerId,
+                               @Param("since") Instant since);
+
+    List<Long> findCustomerIdsByCampaign(@Param("campaignId") long campaignId,
+                                         @Param("limit") int limit);
 }

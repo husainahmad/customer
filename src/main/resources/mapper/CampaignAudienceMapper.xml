@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.CampaignAudienceMapper">
+
+    <resultMap id="audienceMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.CampaignAudienceEntity">
+        <id property="id" column="id"/>
+        <result property="campaignId" column="campaign_id"/>
+        <result property="brandId" column="brand_id"/>
+        <result property="filterJson" column="filter_json"/>
+        <result property="audienceSize" column="audience_size"/>
+        <result property="expectedRedemptions" column="expected_redemptions"/>
+        <result property="discountExposure" column="discount_exposure"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="approvedBy" column="approved_by"/>
+        <result property="approvedAt" column="approved_at"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO campaign_audiences (campaign_id, brand_id, filter_json, audience_size,
+                                        expected_redemptions, discount_exposure, status, created_by)
+        VALUES (#{campaignId}, #{brandId}, #{filterJson}, #{audienceSize},
+                #{expectedRedemptions}, #{discountExposure}, #{status}, #{createdBy})
+    </insert>
+
+    <select id="findById" resultMap="audienceMap">
+        SELECT id, campaign_id, brand_id, filter_json, audience_size, expected_redemptions,
+               discount_exposure, status, created_by, approved_by, approved_at, created_at
+        FROM campaign_audiences
+        WHERE id = #{id}
+    </select>
+
+    <update id="approve">
+        UPDATE campaign_audiences
+        SET status = 'APPROVED',
+            approved_by = #{approvedBy},
+            approved_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND status = 'PREVIEW'
+    </update>
+
+    <update id="markIssued">
+        UPDATE campaign_audiences
+        SET status = 'ISSUED'
+        WHERE id = #{id}
+    </update>
+</mapper>
