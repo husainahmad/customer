@@ -2,12 +2,14 @@ package com.harmoni.pos.customer.adapter.in.web;
 
 import com.harmoni.pos.customer.adapter.in.web.dto.CreateCustomerRequest;
 import com.harmoni.pos.customer.adapter.in.web.dto.CustomerResponse;
+import com.harmoni.pos.customer.adapter.in.web.dto.CustomerTransactionPageResponse;
 import com.harmoni.pos.customer.adapter.in.web.dto.PageResponse;
 import com.harmoni.pos.customer.adapter.in.web.dto.UpdateCustomerRequest;
 import com.harmoni.pos.customer.adapter.in.web.dto.WhatsappConsentRequest;
 import com.harmoni.pos.customer.application.port.in.CreateCustomerCommand;
 import com.harmoni.pos.customer.application.port.in.CreateCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.DeleteCustomerUseCase;
+import com.harmoni.pos.customer.application.port.in.GetCustomerTransactionsUseCase;
 import com.harmoni.pos.customer.application.port.in.GetCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.PageResult;
 import com.harmoni.pos.customer.application.port.in.SearchCustomerUseCase;
@@ -45,6 +47,7 @@ public class CustomerController {
 
     private final CreateCustomerUseCase createCustomerUseCase;
     private final GetCustomerUseCase getCustomerUseCase;
+    private final GetCustomerTransactionsUseCase getCustomerTransactionsUseCase;
     private final SearchCustomerUseCase searchCustomerUseCase;
     private final UpdateCustomerUseCase updateCustomerUseCase;
     private final DeleteCustomerUseCase deleteCustomerUseCase;
@@ -72,6 +75,19 @@ public class CustomerController {
     @GetMapping("/{id}")
     public CustomerResponse getById(@Parameter(description = "Customer id", example = "1") @PathVariable long id) {
         return CustomerResponse.from(getCustomerUseCase.getCustomer(id));
+    }
+
+    @Operation(summary = "List a customer's transaction history",
+            description = "Returns the sales recorded for the customer, newest first, one cursor page at a time.")
+    @GetMapping("/{id}/transactions")
+    public CustomerTransactionPageResponse transactions(
+            @Parameter(description = "Customer id", example = "1") @PathVariable long id,
+            @Parameter(description = "Return only transactions older than this id; omit for the first page")
+            @RequestParam(required = false) Long beforeId,
+            @Parameter(description = "Maximum transactions to return; defaults to 20, capped at 100")
+            @RequestParam(required = false) Integer limit) {
+        return CustomerTransactionPageResponse.from(
+                getCustomerTransactionsUseCase.history(id, beforeId, limit));
     }
 
     @Operation(summary = "Search customers", description = "Search by name, phone or email with pagination.")

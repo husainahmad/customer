@@ -1,6 +1,7 @@
 package com.harmoni.pos.customer.application.service;
 
 import com.harmoni.pos.customer.application.port.in.CustomerTransactionEventHandler;
+import com.harmoni.pos.customer.application.port.in.CustomerTransactionPage;
 import com.harmoni.pos.customer.application.port.in.CustomerTransactionResult;
 import com.harmoni.pos.customer.application.port.in.RecordCustomerTransactionCommand;
 import com.harmoni.pos.customer.application.port.out.CustomerTransactionRepository;
@@ -69,6 +70,18 @@ class CustomerTransactionServiceTest {
         assertThat(result.transaction()).isEqualTo(existing);
         verify(repository, never()).save(any());
         verify(eventHandler, never()).handle(any());
+    }
+
+    @Test
+    void history_returnsCursorPage() {
+        List<CustomerTransaction> transactions = List.of(stored(9L));
+        when(repository.findByCustomerId(7L, null, 21)).thenReturn(transactions);
+
+        CustomerTransactionPage page = service.history(7L, null, null);
+
+        assertThat(page.transactions()).isEqualTo(transactions);
+        assertThat(page.hasMore()).isFalse();
+        assertThat(page.nextCursor()).isNull();
     }
 
     @Test

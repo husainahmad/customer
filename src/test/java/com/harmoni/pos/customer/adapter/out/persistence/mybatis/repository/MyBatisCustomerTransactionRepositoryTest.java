@@ -70,6 +70,24 @@ class MyBatisCustomerTransactionRepositoryTest {
     }
 
     @Test
+    void findByCustomerId_returnsOnlyThatCustomersTransactionsNewestFirst() {
+        CustomerTransaction first = repository.save(CustomerTransaction.newTransaction(
+                90, 7L, 2, new BigDecimal("10.00"), Instant.parse("2026-11-20T04:00:00Z"), List.of()));
+        CustomerTransaction second = repository.save(CustomerTransaction.newTransaction(
+                91, 7L, 2, new BigDecimal("20.00"), Instant.parse("2026-11-21T04:00:00Z"), List.of()));
+        repository.save(CustomerTransaction.newTransaction(
+                92, 8L, 2, new BigDecimal("30.00"), Instant.parse("2026-11-22T04:00:00Z"), List.of()));
+
+        List<CustomerTransaction> history = repository.findByCustomerId(7L, null, 10);
+
+        assertThat(history).extracting(CustomerTransaction::getOrderId).containsExactly(91, 90);
+
+        List<CustomerTransaction> nextPage = repository.findByCustomerId(7L, second.getId(), 10);
+        assertThat(nextPage).extracting(CustomerTransaction::getOrderId)
+                .containsExactly(first.getOrderId());
+    }
+
+    @Test
     void save_sameOrderId_twice_violatesUniqueConstraint() {
         CustomerTransaction transaction = CustomerTransaction.newTransaction(
                 89, null, 2, BigDecimal.ONE, Instant.now(), List.of());

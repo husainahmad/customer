@@ -1,7 +1,9 @@
 package com.harmoni.pos.customer.application.service;
 
 import com.harmoni.pos.customer.application.port.in.CustomerTransactionEventHandler;
+import com.harmoni.pos.customer.application.port.in.CustomerTransactionPage;
 import com.harmoni.pos.customer.application.port.in.CustomerTransactionResult;
+import com.harmoni.pos.customer.application.port.in.GetCustomerTransactionsUseCase;
 import com.harmoni.pos.customer.application.port.in.RecordCustomerTransactionCommand;
 import com.harmoni.pos.customer.application.port.in.RecordCustomerTransactionUseCase;
 import com.harmoni.pos.customer.application.port.out.CustomerTransactionRepository;
@@ -11,11 +13,16 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
-public class CustomerTransactionService implements RecordCustomerTransactionUseCase {
+public class CustomerTransactionService implements RecordCustomerTransactionUseCase, GetCustomerTransactionsUseCase {
+
+    private static final int DEFAULT_PAGE_SIZE = 20;
+
+    private static final int MAX_PAGE_SIZE = 100;
 
     private final CustomerTransactionRepository repository;
     private final CustomerTransactionEventHandler eventHandler;
@@ -41,5 +48,22 @@ public class CustomerTransactionService implements RecordCustomerTransactionUseC
 
         eventHandler.handle(saved);
         return new CustomerTransactionResult(saved, true);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CustomerTransactionPage history(long customerId, Long beforeId, Integer limit) {
+        int size = limit == null || limit <= 0
+                ? DEFAULT_PAGE_SIZE
+                : Math.min(limit, MAX_PAGE_SIZE);
+
+        // One extra row is fetched purely to learn whether another page exists.
+        List<CustomerTransaction> fetched = repository.findByCustomerId(customerId, beforeId, size + 1);
+        boolean hasMore = fetched.size() > size;
+        List<CustomerTransaction> page = hasMore ? fetched.subList(0, size) : fetched;
+        Long nextCursor = hasMore && !page.isEmpty()
+                ? page.get(page.size() - 1).getId()
+                : null;
+        return new CustomerTransactionPage(page, nextCursor, hasMore);
     }
 }

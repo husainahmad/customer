@@ -2,7 +2,9 @@ package com.harmoni.pos.customer.adapter.in.web;
 
 import com.harmoni.pos.customer.application.port.in.CreateCustomerCommand;
 import com.harmoni.pos.customer.application.port.in.CreateCustomerUseCase;
+import com.harmoni.pos.customer.application.port.in.CustomerTransactionPage;
 import com.harmoni.pos.customer.application.port.in.DeleteCustomerUseCase;
+import com.harmoni.pos.customer.application.port.in.GetCustomerTransactionsUseCase;
 import com.harmoni.pos.customer.application.port.in.GetCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.PageResult;
 import com.harmoni.pos.customer.application.port.in.SearchCustomersQuery;
@@ -13,6 +15,8 @@ import com.harmoni.pos.customer.application.port.in.UpdateWhatsappConsentUseCase
 import com.harmoni.pos.customer.domain.exception.CustomerNotFoundException;
 import com.harmoni.pos.customer.domain.exception.DuplicateCustomerException;
 import com.harmoni.pos.customer.domain.model.Customer;
+import com.harmoni.pos.customer.domain.model.CustomerTransaction;
+import com.harmoni.pos.customer.domain.model.TransactionItem;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -20,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -47,6 +52,9 @@ class CustomerControllerTest {
 
     @MockitoBean
     private GetCustomerUseCase getCustomerUseCase;
+
+    @MockitoBean
+    private GetCustomerTransactionsUseCase getCustomerTransactionsUseCase;
 
     @MockitoBean
     private SearchCustomerUseCase searchCustomerUseCase;
@@ -114,6 +122,38 @@ class CustomerControllerTest {
         mockMvc.perform(get("/api/v1/customers/42"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CUSTOMER_NOT_FOUND"));
+    }
+
+    @Test
+    void getTransactions_returnsCursorPage() throws Exception {
+        CustomerTransaction transaction = new CustomerTransaction(9L, 41, 1L, 2,
+                new BigDecimal("25.00"), Instant.parse("2026-11-21T04:00:00Z"),
+                List.of(new TransactionItem(3, 1, new BigDecimal("25.00"), BigDecimal.ZERO)),
+                Instant.parse("2026-11-21T04:00:01Z"));
+        when(getCustomerTransactionsUseCase.history(1L, null, null))
+                .thenReturn(new CustomerTransactionPage(List.of(transaction), 9L, true));
+
+        mockMvc.perform(get("/api/v1/customers/1/transactions"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions[0].id").value(9))
+                .andExpect(jsonPath("$.transactions[0].orderId").value(41))
+                .andExpect(jsonPath("$.transactions[0].totalAmount").value(25.00))
+                .andExpect(jsonPath("$.transactions[0].items[0].productId").value(3))
+                .andExpect(jsonPath("$.nextCursor").value(9))
+                .andExpect(jsonPath("$.hasMore").value(true));
+    }
+
+    @Test
+    void getTransactions_passesBeforeIdAndLimit() throws Exception {
+        when(getCustomerTransactionsUseCase.history(1L, 9L, 5))
+                .thenReturn(new CustomerTransactionPage(List.of(), null, false));
+
+        mockMvc.perform(get("/api/v1/customers/1/transactions")
+                        .param("beforeId", "9")
+                        .param("limit", "5"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactions").isEmpty())
+                .andExpect(jsonPath("$.hasMore").value(false));
     }
 
     @Test

@@ -30,6 +30,13 @@ public class MyBatisCustomerTransactionRepository implements CustomerTransaction
     }
 
     @Override
+    public List<CustomerTransaction> findByCustomerId(long customerId, Long beforeId, int limit) {
+        return mapper.findByCustomerId(customerId, beforeId, limit).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
     public CustomerTransaction save(CustomerTransaction transaction) {
         mapper.insert(toEntity(transaction));
         return mapper.findByOrderId(transaction.getOrderId())

@@ -20,6 +20,17 @@
         WHERE order_id = #{orderId}
     </select>
 
+    <select id="findByCustomerId" resultMap="transactionMap">
+        SELECT id, order_id, customer_id, store_id, total_amount, paid_at, items_json, created_at
+        FROM customer_transactions
+        WHERE customer_id = #{customerId}
+        <if test="beforeId != null">
+            AND id &lt; #{beforeId}
+        </if>
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
         INSERT INTO customer_transactions (order_id, customer_id, store_id, total_amount, paid_at, items_json)
         VALUES (#{orderId}, #{customerId}, #{storeId}, #{totalAmount}, #{paidAt}, #{itemsJson})
