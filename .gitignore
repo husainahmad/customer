@@ -18,7 +18,7 @@ buildNumber.properties
 src/main/resources/application.yml
 src/main/resources/application.yaml
 src/test/resources/sql/schema-test.sql
-sql
+sql/
 # IntelliJ IDEA
 .idea/
 *.iml
@@ -33,3 +33,4 @@ Thumbs.db
 *.log
 logs/
 .aider*
+/scripts/simulate-loyalty.sh
