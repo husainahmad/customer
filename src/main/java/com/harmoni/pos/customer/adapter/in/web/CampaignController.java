@@ -9,11 +9,15 @@ import com.harmoni.pos.customer.adapter.in.web.dto.CreateRetentionCampaignReques
 import com.harmoni.pos.customer.adapter.in.web.dto.IssueAudienceRequest;
 import com.harmoni.pos.customer.adapter.in.web.dto.PreviewAudienceRequest;
 import com.harmoni.pos.customer.adapter.in.web.dto.CreateCampaignRequest;
+import com.harmoni.pos.customer.adapter.in.web.dto.CreateLoyaltyCampaignRequest;
+import com.harmoni.pos.customer.adapter.in.web.dto.LoyaltyCampaignResponse;
 import com.harmoni.pos.customer.adapter.in.web.dto.IssueVoucherRequest;
 import com.harmoni.pos.customer.adapter.in.web.dto.RedeemVoucherRequest;
 import com.harmoni.pos.customer.adapter.in.web.dto.VoucherResponse;
 import com.harmoni.pos.customer.application.port.in.ActivateCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.CreateCampaignUseCase;
+import com.harmoni.pos.customer.application.port.in.CreateLoyaltyCampaignUseCase;
+import com.harmoni.pos.customer.application.port.in.ListLoyaltyCampaignsUseCase;
 import com.harmoni.pos.customer.application.port.in.CreateRetentionCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.GetCampaignPerformanceUseCase;
 import com.harmoni.pos.customer.application.port.in.IssueAudienceCommand;
@@ -47,6 +51,8 @@ import java.util.List;
 public class CampaignController {
 
     private final CreateCampaignUseCase createCampaignUseCase;
+    private final CreateLoyaltyCampaignUseCase createLoyaltyCampaignUseCase;
+    private final ListLoyaltyCampaignsUseCase listLoyaltyCampaignsUseCase;
     private final ActivateCampaignUseCase activateCampaignUseCase;
     private final IssueVoucherUseCase issueVoucherUseCase;
     private final RedeemVoucherUseCase redeemVoucherUseCase;
@@ -71,6 +77,20 @@ public class CampaignController {
         return listCampaignsUseCase.listByBrand(brandId, limit).stream()
                 .map(CampaignResponse::from)
                 .toList();
+    }
+
+    @Operation(summary = "List recurring paid-order loyalty campaigns")
+    @GetMapping("/loyalty")
+    public List<LoyaltyCampaignResponse> listLoyalty(@RequestParam(required = false) Integer brandId,
+                                                      @RequestParam(defaultValue = "50") int limit) {
+        return listLoyaltyCampaignsUseCase.listLoyalty(brandId, limit);
+    }
+
+    @Operation(summary = "Create a recurring paid-order loyalty campaign")
+    @PostMapping("/loyalty")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CampaignResponse createLoyalty(@Valid @RequestBody CreateLoyaltyCampaignRequest request) {
+        return CampaignResponse.from(createLoyaltyCampaignUseCase.create(request.toCommand()));
     }
 
     @Operation(summary = "Create a brand-scoped retention campaign")

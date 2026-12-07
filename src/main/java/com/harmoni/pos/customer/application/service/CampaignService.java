@@ -3,12 +3,16 @@ package com.harmoni.pos.customer.application.service;
 import com.harmoni.pos.customer.application.port.in.ActivateCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.CreateCampaignCommand;
 import com.harmoni.pos.customer.application.port.in.CreateCampaignUseCase;
+import com.harmoni.pos.customer.application.port.in.CreateLoyaltyCampaignCommand;
+import com.harmoni.pos.customer.application.port.in.CreateLoyaltyCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.CreateRetentionCampaignCommand;
 import com.harmoni.pos.customer.application.port.in.CreateRetentionCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.EvaluateCampaignsUseCase;
 import com.harmoni.pos.customer.application.port.in.GetCustomerUseCase;
 import com.harmoni.pos.customer.application.port.in.GetVouchersUseCase;
 import com.harmoni.pos.customer.application.port.in.ListCampaignsUseCase;
+import com.harmoni.pos.customer.application.port.in.ListLoyaltyCampaignsUseCase;
+import com.harmoni.pos.customer.adapter.in.web.dto.LoyaltyCampaignResponse;
 import com.harmoni.pos.customer.application.port.in.IssueVoucherUseCase;
 import com.harmoni.pos.customer.application.port.in.RedeemVoucherUseCase;
 import com.harmoni.pos.customer.application.port.out.CampaignRepository;
@@ -19,6 +23,8 @@ import com.harmoni.pos.customer.domain.exception.CampaignNotFoundException;
 import com.harmoni.pos.customer.domain.exception.VoucherNotFoundException;
 import com.harmoni.pos.customer.domain.model.Campaign;
 import com.harmoni.pos.customer.domain.model.CampaignRule;
+import com.harmoni.pos.customer.domain.model.CampaignRuleType;
+import com.harmoni.pos.customer.domain.model.CampaignType;
 import com.harmoni.pos.customer.domain.model.CustomerTransaction;
 import com.harmoni.pos.customer.domain.model.TransactionItem;
 import com.harmoni.pos.customer.domain.model.Voucher;
@@ -39,7 +45,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class CampaignService implements CreateCampaignUseCase, CreateRetentionCampaignUseCase,
+public class CampaignService implements CreateCampaignUseCase, CreateLoyaltyCampaignUseCase, ListLoyaltyCampaignsUseCase, CreateRetentionCampaignUseCase,
         ActivateCampaignUseCase, EvaluateCampaignsUseCase, IssueVoucherUseCase,
         RedeemVoucherUseCase, GetVouchersUseCase, ListCampaignsUseCase {
 
@@ -61,6 +67,23 @@ public class CampaignService implements CreateCampaignUseCase, CreateRetentionCa
     }
 
     @Override
+    public Campaign create(CreateLoyaltyCampaignCommand command) {
+        if (command.threshold() <= 0) {
+            throw new IllegalArgumentException("threshold must be positive");
+        }
+        // The dashboard may be used by an operator with no store brand; keep the
+        // existing default brand rather than inserting a null into a legacy
+        // NOT NULL column.
+        int brandId = command.brandId() == null || command.brandId() < 1 ? 1 : command.brandId();
+        Campaign campaign = campaigns.save(Campaign.create(command.code(), command.name(),
+                CampaignType.VOUCHER, brandId, command.discountType(),
+                command.discountValue(), command.startAt(), command.endAt()));
+        rules.insert(CampaignRule.of(campaign.getId(),
+                CampaignRuleType.PAID_TRANSACTION_COUNT, String.valueOf(command.threshold())));
+        return campaign;
+    }
+
+    @Override
     public Campaign create(CreateRetentionCampaignCommand command) {
         if (command.brandId() == null || command.brandId() < 1) {
             throw new IllegalArgumentException("brandId is required and must be positive");
@@ -78,6 +101,30 @@ public class CampaignService implements CreateCampaignUseCase, CreateRetentionCa
             throw new IllegalArgumentException("brandId is required and must be positive");
         }
         return campaigns.findByBrand(brandId, limit);
+    }
+
+    @Override
+    public List<LoyaltyCampaignResponse> listLoyalty(Integer brandId, int limit) {
+        List<Campaign> source = brandId == null || brandId < 1
+                ? campaigns.findAll(limit)
+                : campaigns.findByBrand(brandId, limit);
+        return source.stream()
+                .filter(campaign -> campaign.getType() == CampaignType.VOUCHER)
+                .map(campaign -> {
+                    int threshold = rules.findByCampaignId(campaign.getId()).stream()
+                            .filter(rule -> rule.getRuleType() == CampaignRuleType.PAID_TRANSACTION_COUNT)
+                            .map(rule -> {
+                                try {
+                                    return Integer.parseInt(rule.getRuleValue());
+                                } catch (NumberFormatException e) {
+                                    return 0;
+                                }
+                            })
+                            .findFirst().orElse(0);
+                    return LoyaltyCampaignResponse.from(campaign, threshold);
+                })
+                .filter(row -> row.threshold() > 0)
+                .toList();
     }
 
     @Override
@@ -161,6 +208,12 @@ public class CampaignService implements CreateCampaignUseCase, CreateRetentionCa
                     if (!hasCategory) {
                         return false;
                     }
+                }
+                case PAID_TRANSACTION_COUNT -> {
+                    // A loyalty threshold campaign is issued by the loyalty reward
+                    // service on the Nth paid order, not by the generic per-transaction
+                    // campaign evaluator.
+                    return false;
                 }
             }
         }

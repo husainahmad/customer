@@ -17,6 +17,8 @@ public interface CampaignMapper {
 
     List<CampaignEntity> findByBrand(@Param("brandId") Integer brandId, @Param("limit") int limit);
 
+    List<CampaignEntity> findAll(@Param("limit") int limit);
+
     int insert(CampaignEntity entity);
 
     int update(CampaignEntity entity);

@@ -16,6 +16,13 @@ public interface VoucherMapper {
 
     List<VoucherEntity> findByCustomerId(@Param("customerId") long customerId);
 
+    List<VoucherEntity> findByCustomerIdAndStatus(@Param("customerId") long customerId,
+                                                  @Param("status") String status);
+
+    int reserve(@Param("code") String code, @Param("orderKey") String orderKey);
+
+    int release(@Param("code") String code, @Param("orderKey") String orderKey);
+
     int insert(VoucherEntity entity);
 
     int update(VoucherEntity entity);

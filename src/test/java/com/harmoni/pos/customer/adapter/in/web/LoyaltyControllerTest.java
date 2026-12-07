@@ -1,6 +1,7 @@
 package com.harmoni.pos.customer.adapter.in.web;
 
 import com.harmoni.pos.customer.application.port.in.GetLoyaltyAccountUseCase;
+import com.harmoni.pos.customer.application.service.LoyaltyRewardService;
 import com.harmoni.pos.customer.application.port.in.GetLoyaltyHistoryUseCase;
 import com.harmoni.pos.customer.application.port.in.RedeemPointsUseCase;
 import com.harmoni.pos.customer.domain.model.LoyaltyAccount;
@@ -38,6 +39,9 @@ class LoyaltyControllerTest {
 
     @MockitoBean
     private RedeemPointsUseCase redeemPointsUseCase;
+
+    @MockitoBean
+    private LoyaltyRewardService loyaltyRewardService;
 
     @Test
     void get_returnsAccountWithTier() throws Exception {

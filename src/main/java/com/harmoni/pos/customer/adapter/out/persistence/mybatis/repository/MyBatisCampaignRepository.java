@@ -51,6 +51,13 @@ public class MyBatisCampaignRepository implements CampaignRepository {
                 .toList();
     }
 
+    @Override
+    public List<Campaign> findAll(int limit) {
+        return mapper.findAll(Math.max(1, Math.min(limit, 100))).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
     private static CampaignEntity toEntity(Campaign campaign) {
         return CampaignEntity.builder()
                 .id(campaign.getId())

@@ -16,10 +16,12 @@ public record RecordCustomerTransactionRequest(
         Integer storeId,
         @NotNull @DecimalMin("0") BigDecimal totalAmount,
         Date paidAt,
-        List<TransactionItem> items) {
+        List<TransactionItem> items,
+        String voucherCode,
+        Integer brandId) {
 
     public RecordCustomerTransactionCommand toCommand() {
         return new RecordCustomerTransactionCommand(orderId, customerId, storeId, totalAmount,
-                paidAt == null ? Instant.now() : paidAt.toInstant(), items);
+                paidAt == null ? Instant.now() : paidAt.toInstant(), items, voucherCode, brandId);
     }
 }

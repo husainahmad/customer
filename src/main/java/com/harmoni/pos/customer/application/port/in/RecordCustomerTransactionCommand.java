@@ -8,5 +8,6 @@ import java.util.List;
 
 public record RecordCustomerTransactionCommand(Integer orderId, Long customerId, Integer storeId,
                                                 BigDecimal totalAmount, Instant paidAt,
-                                                List<TransactionItem> items) {
+                                                List<TransactionItem> items, String voucherCode,
+                                                Integer brandId) {
 }

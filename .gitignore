@@ -17,6 +17,8 @@ buildNumber.properties
 .classpath
 src/main/resources/application.yml
 src/main/resources/application.yaml
+src/test/resources/sql/schema-test.sql
+sql
 # IntelliJ IDEA
 .idea/
 *.iml

@@ -20,9 +20,9 @@ public class Voucher {
     }
 
     public Voucher redeem(Instant at) {
-        if (status != VoucherStatus.ACTIVE) {
+        if (status != VoucherStatus.ACTIVE && status != VoucherStatus.RESERVED) {
             throw new com.harmoni.pos.customer.domain.exception.InvalidVoucherRedemptionException(
-                    "Voucher is not active: " + code);
+                    "Voucher is not redeemable: " + code);
         }
         if (expiresAt != null && at.isAfter(expiresAt)) {
             throw new com.harmoni.pos.customer.domain.exception.InvalidVoucherRedemptionException(

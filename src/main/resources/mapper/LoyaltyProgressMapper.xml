@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.harmoni.pos.customer.adapter.out.persistence.mybatis.LoyaltyProgressMapper">
+
+    <resultMap id="progressMap" type="com.harmoni.pos.customer.adapter.out.persistence.mybatis.entity.LoyaltyProgressEntity">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="campaignId" column="campaign_id"/>
+        <result property="paidCount" column="paid_count"/>
+        <result property="lastRewardAt" column="last_reward_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="find" resultMap="progressMap">
+        SELECT id, customer_id, campaign_id, paid_count, last_reward_at, updated_at
+        FROM customer_loyalty_progress
+        WHERE customer_id = #{customerId} AND campaign_id = #{campaignId}
+    </select>
+
+    <select id="findByCustomerId" resultMap="progressMap">
+        SELECT id, customer_id, campaign_id, paid_count, last_reward_at, updated_at
+        FROM customer_loyalty_progress
+        WHERE customer_id = #{customerId}
+        ORDER BY campaign_id
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO customer_loyalty_progress
+            (customer_id, campaign_id, paid_count, last_reward_at, updated_at)
+        VALUES
+            (#{customerId}, #{campaignId}, #{paidCount}, #{lastRewardAt}, #{updatedAt})
+    </insert>
+
+    <update id="update">
+        UPDATE customer_loyalty_progress
+        SET paid_count = #{paidCount},
+            last_reward_at = #{lastRewardAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+</mapper>

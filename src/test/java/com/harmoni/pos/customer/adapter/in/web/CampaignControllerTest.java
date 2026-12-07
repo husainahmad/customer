@@ -2,6 +2,8 @@ package com.harmoni.pos.customer.adapter.in.web;
 
 import com.harmoni.pos.customer.application.port.in.ActivateCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.CreateCampaignUseCase;
+import com.harmoni.pos.customer.application.port.in.CreateLoyaltyCampaignUseCase;
+import com.harmoni.pos.customer.application.port.in.ListLoyaltyCampaignsUseCase;
 import com.harmoni.pos.customer.application.port.in.CreateRetentionCampaignUseCase;
 import com.harmoni.pos.customer.application.port.in.GetCampaignPerformanceUseCase;
 import com.harmoni.pos.customer.application.port.in.ListCampaignsUseCase;
@@ -42,6 +44,12 @@ class CampaignControllerTest {
 
     @MockitoBean
     private CreateCampaignUseCase createCampaignUseCase;
+
+    @MockitoBean
+    private CreateLoyaltyCampaignUseCase createLoyaltyCampaignUseCase;
+
+    @MockitoBean
+    private ListLoyaltyCampaignsUseCase listLoyaltyCampaignsUseCase;
 
     @MockitoBean
     private ActivateCampaignUseCase activateCampaignUseCase;

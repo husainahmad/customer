@@ -43,6 +43,22 @@ public class MyBatisVoucherRepository implements VoucherRepository {
     }
 
     @Override
+    public List<Voucher> findByCustomerIdAndStatus(long customerId, String status) {
+        return mapper.findByCustomerIdAndStatus(customerId, status).stream()
+                .map(this::toDomain).toList();
+    }
+
+    @Override
+    public boolean reserve(String code, String orderKey) {
+        return mapper.reserve(code, orderKey) > 0;
+    }
+
+    @Override
+    public boolean release(String code, String orderKey) {
+        return mapper.release(code, orderKey) > 0;
+    }
+
+    @Override
     public boolean existsRedemptionByOrderId(int orderId) {
         return mapper.countRedemptionByOrderId(orderId) > 0;
     }

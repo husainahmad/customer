@@ -15,4 +15,6 @@ public interface CampaignRepository {
     List<Campaign> findRunningAt(Instant instant);
 
     List<Campaign> findByBrand(Integer brandId, int limit);
+
+    List<Campaign> findAll(int limit);
 }

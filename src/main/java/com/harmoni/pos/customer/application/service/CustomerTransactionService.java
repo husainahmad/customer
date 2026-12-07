@@ -26,6 +26,7 @@ public class CustomerTransactionService implements RecordCustomerTransactionUseC
 
     private final CustomerTransactionRepository repository;
     private final CustomerTransactionEventHandler eventHandler;
+    private final LoyaltyRewardService loyaltyRewardService;
 
     @Override
     @Transactional
@@ -47,6 +48,8 @@ public class CustomerTransactionService implements RecordCustomerTransactionUseC
         }
 
         eventHandler.handle(saved);
+        loyaltyRewardService.recordPaidOrder(saved, command.brandId());
+        loyaltyRewardService.redeemVoucher(command.voucherCode(), saved.getOrderId());
         return new CustomerTransactionResult(saved, true);
     }
 

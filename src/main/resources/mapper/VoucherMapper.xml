@@ -11,27 +11,48 @@
         <result property="status" column="status"/>
         <result property="expiresAt" column="expires_at"/>
         <result property="redeemedAt" column="redeemed_at"/>
+        <result property="reservedOrderKey" column="reserved_order_key"/>
     </resultMap>
 
     <select id="findByCode" resultMap="voucherMap">
-        SELECT id, code, campaign_id, customer_id, status, expires_at, redeemed_at
+        SELECT id, code, campaign_id, customer_id, status, expires_at, redeemed_at, reserved_order_key
         FROM vouchers WHERE code = #{code}
     </select>
 
     <select id="findByCustomerId" resultMap="voucherMap">
-        SELECT id, code, campaign_id, customer_id, status, expires_at, redeemed_at
+        SELECT id, code, campaign_id, customer_id, status, expires_at, redeemed_at, reserved_order_key
         FROM vouchers WHERE customer_id = #{customerId}
         ORDER BY id DESC
     </select>
 
+    <select id="findByCustomerIdAndStatus" resultMap="voucherMap">
+        SELECT id, code, campaign_id, customer_id, status, expires_at, redeemed_at, reserved_order_key
+        FROM vouchers
+        WHERE customer_id = #{customerId} AND status = #{status}
+        ORDER BY id DESC
+    </select>
+
+    <update id="reserve">
+        UPDATE vouchers
+        SET status = 'RESERVED', reserved_order_key = #{orderKey}
+        WHERE code = #{code} AND status = 'ACTIVE'
+    </update>
+
+    <update id="release">
+        UPDATE vouchers
+        SET status = 'ACTIVE', reserved_order_key = NULL
+        WHERE code = #{code} AND status = 'RESERVED' AND reserved_order_key = #{orderKey}
+    </update>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        INSERT INTO vouchers (code, campaign_id, customer_id, status, expires_at)
-        VALUES (#{code}, #{campaignId}, #{customerId}, #{status}, #{expiresAt})
+        INSERT INTO vouchers (code, campaign_id, customer_id, status, expires_at, reserved_order_key)
+        VALUES (#{code}, #{campaignId}, #{customerId}, #{status}, #{expiresAt}, #{reservedOrderKey})
     </insert>
 
     <update id="update">
         UPDATE vouchers
-        SET status = #{status}, redeemed_at = #{redeemedAt}
+        SET status = #{status}, redeemed_at = #{redeemedAt},
+            reserved_order_key = #{reservedOrderKey}
         WHERE id = #{id}
     </update>
 

@@ -20,4 +20,5 @@ public class VoucherEntity {
     private String status;
     private Instant expiresAt;
     private Instant redeemedAt;
+    private String reservedOrderKey;
 }

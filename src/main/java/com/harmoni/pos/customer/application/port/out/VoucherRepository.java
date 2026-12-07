@@ -15,6 +15,12 @@ public interface VoucherRepository {
 
     List<Voucher> findByCustomerId(long customerId);
 
+    List<Voucher> findByCustomerIdAndStatus(long customerId, String status);
+
+    boolean reserve(String code, String orderKey);
+
+    boolean release(String code, String orderKey);
+
     boolean existsRedemptionByOrderId(int orderId);
 
     void recordRedemption(long voucherId, int orderId);

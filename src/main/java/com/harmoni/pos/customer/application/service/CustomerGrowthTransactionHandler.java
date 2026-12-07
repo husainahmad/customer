@@ -53,7 +53,9 @@ public class CustomerGrowthTransactionHandler implements CustomerTransactionEven
         metric.record(transaction.getTotalAmount(), transaction.getPaidAt(), favoriteCategory(transaction));
         CustomerMetric saved = metrics.save(metric);
         String segment = saved.segment().getCode();
-        segments.upsert(new CustomerSegment(null, customerId, segment, saved.getTotalSpend()));
+        // Score is a bounded ranking signal, not the lifetime spend. Storing total
+        // spend here overflowed DECIMAL(10,4) once a customer passed 999,999.
+        segments.upsert(new CustomerSegment(null, customerId, segment, saved.getChurnScore()));
         campaigns.evaluateForTransaction(transaction, segment);
         insightService.generateForTransaction(transaction, saved, segment);
     }

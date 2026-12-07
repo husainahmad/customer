@@ -33,12 +33,15 @@ class CustomerTransactionServiceTest {
     @Mock
     private CustomerTransactionEventHandler eventHandler;
 
+    @Mock
+    private LoyaltyRewardService loyaltyRewardService;
+
     @InjectMocks
     private CustomerTransactionService service;
 
     private static RecordCustomerTransactionCommand command() {
         return new RecordCustomerTransactionCommand(41, 7L, 2, new BigDecimal("25.00"),
-                Instant.parse("2026-11-21T04:00:00Z"), List.of());
+                Instant.parse("2026-11-21T04:00:00Z"), List.of(), null, 1);
     }
 
     private static CustomerTransaction stored(long id) {
