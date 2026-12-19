@@ -34,3 +34,5 @@ Thumbs.db
 logs/
 .aider*
 /scripts/simulate-loyalty.sh
+
+.opencode/
